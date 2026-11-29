@@ -330,9 +330,23 @@ public class User {
      * @param value replacement time of the most recent safety-status update
      */
     public void setSafetyStatusUpdatedAt(LocalDateTime value) { safetyStatusUpdatedAt = value; }
-
+    /**
+     * Updates the user's profile information.
+     */
     public void updateProfile() {
-        // Update the user's profile information
+        setFirstName(firstName);
+        setLastName(lastName);
+        setPhoneNumber(phoneNumber);
+        setEmail(email);
+        setAddress(address);
+        setUsername(username);
+        setPasswordHash(passwordHash);
+        setRoles(roles);
+        setAssociatedPeople(associatedPeople);
+        setVerificationStatus(verificationStatus);
+        setLastKnownLocation(lastKnownLocation);
+        setSafetyStatus(safetyStatus);
+        setSafetyStatusUpdatedAt(safetyStatusUpdatedAt);
     }
     /**
      * Formats this object for display.
