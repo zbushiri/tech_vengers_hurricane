@@ -250,8 +250,13 @@ public class DataLoader extends DataConstants {
      * @param fallback the fallback value
      * @return the enum value, or the fallback if the string is invalid
      */
-    private static <E extends Enum<E>> E enumValue(Class<E> type, String value, E fallback) {
-        return value == null ? fallback : Enum.valueOf(type, value.toUpperCase(Locale.ROOT));
+    static <E extends Enum<E>> E enumValue(Class<E> type, String value, E fallback) {
+        if (value == null || value.isBlank()) return fallback;
+        try {
+            return Enum.valueOf(type, value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return fallback;
+        }
     }
     /**
      * Converts a string to a local date time.
