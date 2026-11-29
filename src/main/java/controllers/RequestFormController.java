@@ -1,8 +1,10 @@
 package controllers;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
@@ -17,19 +19,19 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
+import model.Person;
 import model.Pet;
 import model.ReliefRequest;
 import model.RequestType;
 import model.User;
-
 /**
  * Resident form for a new relief request, also used to edit an open request.
  * @author nate sheffield
  */
 public class RequestFormController extends PageController {
     private ComboBox<RequestType> typeBox;
-    private TextField pickupField, peopleField, petsField, medicalField, phoneField;
-    private TextArea happenedArea;
+    private TextField pickupField, petsField, medicalField, phoneField;
+    private TextArea happenedArea, householdArea;
     private VBox errorBanner;
     private Label errorBody, pickupError;
     private ReliefRequest editing;
@@ -60,7 +62,11 @@ public class RequestFormController extends PageController {
         happenedArea.setPrefRowCount(3);
         happenedArea.setWrapText(true);
         happenedArea.getStyleClass().add("pg-input");
-        peopleField = input("1");
+        householdArea = new TextArea();
+        householdArea.setPromptText("First name, Last name, age — one person per line");
+        householdArea.setPrefRowCount(4);
+        householdArea.setWrapText(true);
+        householdArea.getStyleClass().add("pg-input");
         petsField = input("Buddy (dog), Luna (cat), or None");
         medicalField = input("None");
         phoneField = input("(803) 555-0100");
@@ -70,7 +76,7 @@ public class RequestFormController extends PageController {
             typeBox.setValue(editing.getType());
             pickupField.setText(editing.getLocation());
             happenedArea.setText(Pages.story(editing));
-            peopleField.setText(String.valueOf(editing.getNumberOfPeopleNeeded()));
+            householdArea.setText(formatPeople(editing.getFamilyMembers()));
             petsField.setText(editing.getPets().isEmpty()
                     ? (editing.getAnimalNotes() == null || editing.getAnimalNotes().isBlank()
                             ? "None" : editing.getAnimalNotes())
@@ -80,7 +86,6 @@ public class RequestFormController extends PageController {
             phoneField.setText(phone.equals("Not provided") ? "" : phone);
         } else if (user != null) {
             pickupField.setText(user.getAddress());
-            peopleField.setText("1");
             phoneField.setText(user.getPhoneNumber());
         }
 
@@ -108,7 +113,9 @@ public class RequestFormController extends PageController {
                 field("Request type *", typeBox),
                 field("Pickup location *", pickupField, pickupError),
                 field("What happened? *", happenedArea),
-                row(field("People *", peopleField), field("Pets traveling", petsField)),
+                field("People traveling * (include yourself; one per line: first name, last name, age)",
+                        householdArea),
+                field("Pets traveling", petsField),
                 row(field("Medical needs", medicalField), field("Phone number *", phoneField)),
                 actions);
         card.setSpacing(14);
@@ -129,13 +136,25 @@ public class RequestFormController extends PageController {
             show(pickupError, true);
         } else if (happenedArea.getText().isBlank()) {
             problem = "Tell us what happened before submitting.";
-        } else if (count(peopleField.getText()) < 1) {
-            problem = "Enter how many people need help.";
         } else if (phoneField.getText().isBlank()) {
             problem = "Enter a phone number before submitting.";
         }
         if (problem != null) {
             showError(problem);
+            return;
+        }
+
+        List<Person> people;
+        try {
+            people = parsePeople(householdArea.getText(), editing == null ? List.of() : editing.getFamilyMembers());
+        } catch (IllegalArgumentException e) {
+            householdArea.requestFocus();
+            showError("List each traveler as first name, last name, age on a separate line.");
+            return;
+        }
+        if (people.isEmpty()) {
+            householdArea.requestFocus();
+            showError("Enter each person traveling, including yourself, so the trip sheet has the household details.");
             return;
         }
 
@@ -149,17 +168,12 @@ public class RequestFormController extends PageController {
         }
 
         String description = happenedArea.getText().trim() + "\nPhone: " + phoneField.getText().trim();
-        int people = count(peopleField.getText());
+        String medical = medicalField.getText().trim();
+        medical = medical.equalsIgnoreCase("none") ? "" : medical;
         ReliefRequest request = editing;
         if (request == null) {
-            if (!Pages.app().submitReliefRequest(typeBox.getValue(), description, pickupField.getText().trim(), people)) {
-                showError("Your request could not be submitted. Check the details and try again.");
-                return;
-            }
-            request = Pages.app().getMyRequests().stream()
-                    .max(Comparator.comparing(ReliefRequest::getDateSubmitted,
-                            Comparator.nullsFirst(Comparator.naturalOrder())))
-                    .orElse(null);
+            request = Pages.app().submitHouseholdRequest(typeBox.getValue(), description,
+                    pickupField.getText().trim(), people, pets, medical);
             if (request == null) {
                 showError("Your request could not be submitted. Check the details and try again.");
                 return;
@@ -168,11 +182,11 @@ public class RequestFormController extends PageController {
             request.setType(typeBox.getValue());
             request.setLocation(pickupField.getText().trim());
             request.setDescription(description);
-            request.setNumberOfPeopleNeeded(people);
+            request.setFamilyMembers(people);
+            request.setNumberOfPeopleNeeded(people.size());
+            request.setPets(pets);
+            request.setMedicalNeeds(medical);
         }
-        request.setPets(pets);
-        String medical = medicalField.getText().trim();
-        request.setMedicalNeeds(medical.equalsIgnoreCase("none") ? "" : medical);
         Pages.save();
 
         Pages.selectedRequest = request;
@@ -241,17 +255,51 @@ public class RequestFormController extends PageController {
         node.setManaged(visible);
     }
 
-    /**
-     * Reads a whole number.
-     * @param text the text
-     * @return the number, or 0
-     */
-    private static int count(String text) {
-        try {
-            return Integer.parseInt(text.trim());
-        } catch (NumberFormatException e) {
-            return 0;
+    static List<Person> parsePeople(String text, List<Person> existingPeople) {
+        if (text == null || text.isBlank()) return List.of();
+        Map<PersonKey, List<String>> specialNeedsByPerson = new HashMap<>();
+        for (Person person : existingPeople) {
+            specialNeedsByPerson.putIfAbsent(
+                    new PersonKey(person.getFirstName(), person.getLastName()),
+                    List.copyOf(person.getSpecialNeeds()));
         }
+
+        List<Person> people = new ArrayList<>();
+        for (String line : text.split("\\R")) {
+            if (line.isBlank()) continue;
+            String[] fields = line.split(",", -1);
+            if (fields.length != 3 || fields[0].isBlank() || fields[1].isBlank()) {
+                throw new IllegalArgumentException("Each family member needs a first name, last name, and age.");
+            }
+            int age;
+            try {
+                age = Integer.parseInt(fields[2].trim());
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Each family member needs a valid age.", e);
+            }
+            if (age < 0 || age > 120) {
+                throw new IllegalArgumentException("Family member age must be between 0 and 120.");
+            }
+            String firstName = fields[0].trim();
+            String lastName = fields[1].trim();
+            List<String> specialNeeds = specialNeedsByPerson.getOrDefault(
+                    new PersonKey(firstName, lastName), List.of());
+            people.add(new Person(firstName, lastName, age, new ArrayList<>(specialNeeds)));
+        }
+        return List.copyOf(people);
+    }
+
+    private record PersonKey(String firstName, String lastName) {
+        private PersonKey {
+            firstName = firstName.trim().toLowerCase(Locale.ROOT);
+            lastName = lastName.trim().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private static String formatPeople(List<Person> people) {
+        return people.stream()
+                .map(person -> person.getFirstName() + ", " + person.getLastName() + ", " + person.getAge())
+                .collect(java.util.stream.Collectors.joining("\n"));
     }
 
     static List<Pet> parsePets(String text) {
