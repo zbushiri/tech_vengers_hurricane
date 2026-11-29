@@ -118,7 +118,10 @@ public class DataWriter extends DataConstants {
     private static JSONArray petsJSON(List<Pet> pets) {
         JSONArray data = new JSONArray();
         for (Pet pet : pets) {
-            JSONObject item = new JSONObject(); item.put("name", pet.name()); item.put("species", pet.species()); data.add(item);
+            JSONObject item = new JSONObject();
+            item.put(PET_NAME, pet.name());
+            item.put(PET_SPECIES, pet.species());
+            data.add(item);
         }
         return data;
     }
@@ -257,7 +260,7 @@ public class DataWriter extends DataConstants {
         JSONObject json = new JSONObject();
         json.put(REQUEST_ID, request.getRequestId().toString());
         json.put("familyMembers", peopleJSON(request.getFamilyMembers()));
-        json.put("pets", petsJSON(request.getPets()));
+        json.put(REQUEST_PETS, petsJSON(request.getPets()));
         json.put("medicalNeeds", request.getMedicalNeeds());
         json.put("destinationShelterId", request.getDestinationShelterId() == null ? null : request.getDestinationShelterId().toString());
         json.put(REQUEST_TYPE, enumText(request.getType()));

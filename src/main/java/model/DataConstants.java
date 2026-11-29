@@ -238,6 +238,15 @@ public abstract class DataConstants {
      */
     protected static final String REQUEST_ANIMAL_NOTES = "animalNotes";
     /**
+     * JSON field name for structured pets traveling with a request.
+     */
+    protected static final String REQUEST_PETS = "pets";
+    /**
+     * JSON field names for a pet's details.
+     */
+    protected static final String PET_NAME = "name";
+    protected static final String PET_SPECIES = "species";
+    /**
      * JSON field name for {@code photoUrl}.
      */
     protected static final String REQUEST_PHOTO_URL = "photoUrl";

@@ -1,6 +1,9 @@
 package controllers;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
+
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -14,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
+import model.Pet;
 import model.ReliefRequest;
 import model.RequestType;
 import model.User;
@@ -57,7 +61,7 @@ public class RequestFormController extends PageController {
         happenedArea.setWrapText(true);
         happenedArea.getStyleClass().add("pg-input");
         peopleField = input("1");
-        petsField = input("None");
+        petsField = input("Buddy (dog), Luna (cat), or None");
         medicalField = input("None");
         phoneField = input("(803) 555-0100");
 
@@ -67,7 +71,10 @@ public class RequestFormController extends PageController {
             pickupField.setText(editing.getLocation());
             happenedArea.setText(Pages.story(editing));
             peopleField.setText(String.valueOf(editing.getNumberOfPeopleNeeded()));
-            petsField.setText(editing.getAnimalNotes() == null ? "" : editing.getAnimalNotes());
+            petsField.setText(editing.getPets().isEmpty()
+                    ? (editing.getAnimalNotes() == null || editing.getAnimalNotes().isBlank()
+                            ? "None" : editing.getAnimalNotes())
+                    : formatPets(editing.getPets()));
             medicalField.setText(editing.getMedicalNeeds());
             String phone = Pages.phone(editing);
             phoneField.setText(phone.equals("Not provided") ? "" : phone);
@@ -101,7 +108,7 @@ public class RequestFormController extends PageController {
                 field("Request type *", typeBox),
                 field("Pickup location *", pickupField, pickupError),
                 field("What happened? *", happenedArea),
-                row(field("People *", peopleField), field("Pets", petsField)),
+                row(field("People *", peopleField), field("Pets traveling", petsField)),
                 row(field("Medical needs", medicalField), field("Phone number *", phoneField)),
                 actions);
         card.setSpacing(14);
@@ -132,6 +139,15 @@ public class RequestFormController extends PageController {
             return;
         }
 
+        List<Pet> pets;
+        try {
+            pets = parsePets(petsField.getText());
+        } catch (IllegalArgumentException e) {
+            petsField.requestFocus();
+            showError("Enter each pet as Name (species), separated by commas, or enter None.");
+            return;
+        }
+
         String description = happenedArea.getText().trim() + "\nPhone: " + phoneField.getText().trim();
         int people = count(peopleField.getText());
         ReliefRequest request = editing;
@@ -154,9 +170,7 @@ public class RequestFormController extends PageController {
             request.setDescription(description);
             request.setNumberOfPeopleNeeded(people);
         }
-        String pets = petsField.getText().trim();
-        request.setAnimalNotes(pets);
-        request.setNumberOfAnimals(petCount(pets));
+        request.setPets(pets);
         String medical = medicalField.getText().trim();
         request.setMedicalNeeds(medical.equalsIgnoreCase("none") ? "" : medical);
         Pages.save();
@@ -240,14 +254,26 @@ public class RequestFormController extends PageController {
         }
     }
 
-    /**
-     * Counts pets from text like "1 dog" or "None".
-     * @param text the pets text
-     * @return the number of pets
-     */
-    private static int petCount(String text) {
-        if (text.isBlank() || text.equalsIgnoreCase("none") || text.equals("0")) return 0;
-        String digits = text.replaceAll("^\\D*(\\d+).*$", "$1");
-        return digits.matches("\\d+") ? Integer.parseInt(digits) : 1;
+    static List<Pet> parsePets(String text) {
+        String value = text == null ? "" : text.trim();
+        if (value.isBlank() || value.equalsIgnoreCase("none") || value.equals("0")) {
+            return List.of();
+        }
+        List<Pet> pets = new ArrayList<>();
+        for (String entry : value.split(",", -1)) {
+            String item = entry.trim();
+            int open = item.lastIndexOf('(');
+            int close = item.lastIndexOf(')');
+            if (open <= 0 || close != item.length() - 1 || close <= open + 1) {
+                throw new IllegalArgumentException("Pet entries must include a name and species.");
+            }
+            pets.add(new Pet(item.substring(0, open).trim(), item.substring(open + 1, close).trim()));
+        }
+        return List.copyOf(pets);
+    }
+
+    private static String formatPets(List<Pet> pets) {
+        return pets.stream().map(pet -> pet.name() + " (" + pet.species() + ")")
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 }

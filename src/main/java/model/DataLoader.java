@@ -157,7 +157,7 @@ public class DataLoader extends DataConstants {
                 User assigned = users.getUser(text(row, REQUEST_ASSIGNED_VOLUNTEER));
                 if (assigned != null) request.setAssignedVolunteer(assigned.getVolunteerProfile());
                 request.setFamilyMembers(people(row.path("familyMembers")));
-                if (row.path("pets").isArray()) request.setPets(pets(row.path("pets")));
+                if (row.path(REQUEST_PETS).isArray()) request.setPets(pets(row.path(REQUEST_PETS)));
                 request.setMedicalNeeds(row.path("medicalNeeds").asText(""));
                 String destinationId = text(row, "destinationShelterId");
                 if (destinationId != null) request.setDestinationShelterId(UUID.fromString(destinationId));
@@ -210,7 +210,9 @@ public class DataLoader extends DataConstants {
      */
     private static ArrayList<Pet> pets(JsonNode rows) {
         ArrayList<Pet> result = new ArrayList<>();
-        if (rows.isArray()) for (JsonNode row : rows) result.add(new Pet(text(row, "name"), text(row, "species")));
+        if (rows.isArray()) for (JsonNode row : rows) {
+            result.add(new Pet(text(row, PET_NAME), text(row, PET_SPECIES)));
+        }
         return result;
     }
     /**
