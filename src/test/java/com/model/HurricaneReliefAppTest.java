@@ -398,7 +398,7 @@ public class HurricaneReliefAppTest {
     public void householdIsSavedAsUsersAssociatedPeople() {
         app.login("dcarter", "carter2026");
         app.submitHouseholdRequest(RequestType.TRANSPORTATION, "Street is flooded", HOME, family(3), List.of(), "");
-        assertEquals(3, resident.getAssociatedPersons().size());
+        assertEquals(3, resident.getAssociatedPeople().size());
     }
 
     @Test

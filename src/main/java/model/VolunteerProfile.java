@@ -45,7 +45,7 @@ public class VolunteerProfile extends User {
             AvailabilityStatus availabilityStatus) {
         super(user.getUserId(), user.getFirstName(), user.getLastName(), user.getEmail(),
                 user.getPhoneNumber(), user.getAddress(), user.getUsername(), user.getPasswordHash(),
-                user.getRoles(), user.getAssociatedPersons(), user.getVerificationStatus(),
+                user.getRoles(), user.getAssociatedPeople(), user.getVerificationStatus(),
                 user.getLastKnownLocation(), user.getSafetyStatus(), user.getSafetyStatusUpdatedAt());
         setVolunteerFields(skills, equipment, backgroundCheckStatus,
                 transportationAccess, availabilityStatus);

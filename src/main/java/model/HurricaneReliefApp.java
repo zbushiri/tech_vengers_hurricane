@@ -476,7 +476,7 @@ public class HurricaneReliefApp {
         request.setPets(pets);
         request.setMedicalNeeds(medicalNeeds);
         request.setForHurricane(getActiveHurricane());
-        currentUser.setAssociatedPersons(new ArrayList<>(people));
+        currentUser.setAssociatedPeople(new ArrayList<>(people));
         currentUser.submitReliefRequest(request);
         return request;
     }

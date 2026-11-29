@@ -72,9 +72,9 @@ public abstract class DataConstants {
      */
     protected static final String USER_LAST_KNOWN_LOCATION = "lastKnownLocation";
     /**
-     * JSON field name for {@code associatedPersons}.
+     * JSON field name for {@code associatedPeople}.
      */
-    protected static final String ASSOCIATED_PERSONS = "associatedPersons";
+    protected static final String ASSOCIATED_PEOPLE = "associatedPeople";
     /**
      * JSON field name for {@code verificationStatus}.
      */

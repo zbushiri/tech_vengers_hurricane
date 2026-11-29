@@ -183,8 +183,8 @@ public class DataWriter extends DataConstants {
         json.put(USER_PASSWORD, user.getPasswordHash());
         json.put(USER_ROLES, enumArray(user.getRoles()));
         JSONArray people = new JSONArray();
-        for (Person person : user.getAssociatedPersons()) people.add(personToJSON(person));
-        json.put(ASSOCIATED_PERSONS, people);
+        for (Person person : user.getAssociatedPeople()) people.add(personToJSON(person));
+        json.put(ASSOCIATED_PEOPLE, people);
         json.put(VERIFICATION_STATUS, enumText(user.getVerificationStatus()));
         json.put(USER_LAST_KNOWN_LOCATION, user.getLastKnownLocation());
         json.put(SAFETY_STATUS, enumText(user.getSafetyStatus()));

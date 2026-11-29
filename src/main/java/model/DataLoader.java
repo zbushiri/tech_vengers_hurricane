@@ -52,7 +52,7 @@ public class DataLoader extends DataConstants {
                     catch (IllegalArgumentException e) { /* Ignore obsolete role names. */ }
                 }
                 ArrayList<Person> people = new ArrayList<>();
-                JsonNode peopleJSON = row.path(ASSOCIATED_PERSONS);
+                JsonNode peopleJSON = row.path(ASSOCIATED_PEOPLE);
                 if (peopleJSON.isArray()) {
                     for (JsonNode person : peopleJSON) {
                         ArrayList<String> needs = strings(person.path(PERSON_SPECIAL_NEEDS));

@@ -20,7 +20,7 @@ public class User {
     private String username;
     private String passwordHash;
     private ArrayList<AccountRole> roles;
-    private ArrayList<Person> associatedPersons;
+    private ArrayList<Person> associatedPeople;
     private VerificationStatus verificationStatus;
     private String lastKnownLocation;
     private SafetyStatusType safetyStatus;
@@ -67,7 +67,7 @@ public class User {
      * @param username the username for the account
      * @param passwordHash stored password text used for direct comparison
      * @param roles the roles assigned to the user
-     * @param associatedPersons the persons associated with the user
+     * @param associatedPeople the People associated with the user
      * @param verificationStatus the verification status of the user
      * @param lastKnownLocation the user's last known location
      * @param safetyStatus the user's safety status
@@ -75,7 +75,7 @@ public class User {
      */
     public User(UUID userId, String firstName, String lastName, String email,
             String phoneNumber, String address, String username, String passwordHash,
-            List<AccountRole> roles, List<Person> associatedPersons,
+            List<AccountRole> roles, List<Person> associatedPeople,
             VerificationStatus verificationStatus, String lastKnownLocation,
             SafetyStatusType safetyStatus, LocalDateTime safetyStatusUpdatedAt) {
         this.userId = userId == null ? UUID.randomUUID() : userId;
@@ -87,7 +87,7 @@ public class User {
         this.username = username;
         this.passwordHash = passwordHash;
         this.roles = roles == null ? new ArrayList<>() : new ArrayList<>(roles);
-        this.associatedPersons = associatedPersons == null ? new ArrayList<>() : new ArrayList<>(associatedPersons);
+        this.associatedPeople = associatedPeople == null ? new ArrayList<>() : new ArrayList<>(associatedPeople);
         this.verificationStatus = verificationStatus == null ? VerificationStatus.UNVERIFIED : verificationStatus;
         this.lastKnownLocation = lastKnownLocation;
         this.safetyStatus = safetyStatus == null ? SafetyStatusType.UNKNOWN : safetyStatus;
@@ -239,7 +239,7 @@ public class User {
      * Returns the household members linked to this account.
      * @return the account's mutable list of associated people
      */
-    public ArrayList<Person> getAssociatedPersons() { return associatedPersons; }
+    public ArrayList<Person> getAssociatedPeople() { return associatedPeople; }
     /**
      * Returns the verification status.
      * @return the verification status
@@ -306,10 +306,10 @@ public class User {
      */
     public void setRoles(ArrayList<AccountRole> value) { roles = value; }
     /**
-     * Sets the associated persons.
+     * Sets the associated People.
      * @param value replacement household members linked to the account
      */
-    public void setAssociatedPersons(ArrayList<Person> value) { associatedPersons = value; }
+    public void setAssociatedPeople(ArrayList<Person> value) { associatedPeople = value; }
     /**
      * Sets the verification status.
      * @param value replacement identity-verification status
@@ -331,6 +331,9 @@ public class User {
      */
     public void setSafetyStatusUpdatedAt(LocalDateTime value) { safetyStatusUpdatedAt = value; }
 
+    public void updateProfile() {
+        // Update the user's profile information
+    }
     /**
      * Formats this object for display.
      * @return user's full name followed by the username
