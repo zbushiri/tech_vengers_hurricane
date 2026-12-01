@@ -6,6 +6,7 @@ import javafx.animation.PauseTransition;
 import javafx.concurrent.Task;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label; // CHANGE: for the status label
 import javafx.scene.web.WebView;
 import javafx.util.Duration;
@@ -23,9 +24,15 @@ public class MapController {
     private WebView webView;
     @FXML
     private Label statusLabel; // CHANGE: shows loading/errors on screen
+    @FXML
+    private Label routeDetailsLabel;
+    @FXML
+    private ComboBox<String> travelModeCombo;
     private MapLocation[] locationsToShow;
     private ArrayList<Coordinates> routePointsToShow;
     private String backScene;
+    private Address routeStart;
+    private Address routeEnd;
 
     /**
      * Creates the controller; JavaFX calls this when loading the FXML.
@@ -43,6 +50,8 @@ public class MapController {
     @FXML
     private void initialize() {
         statusLabel.setText("University of South Carolina");
+        travelModeCombo.getItems().addAll("Drive", "Walk", "Bike");
+        travelModeCombo.setValue("Drive");
         webView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == Worker.State.SUCCEEDED) {
@@ -170,11 +179,31 @@ public class MapController {
      * @param endingAddress The address the route ends on
      */
     public void showRouteOnMap(Address startingAddress, Address endingAddress) {
+        routeStart = startingAddress;
+        routeEnd = endingAddress;
+        loadSelectedRoute();
+    }
+
+    /** Recalculates the route when the user changes travel mode. */
+    @FXML
+    private void changeTravelMode() {
+        if (routeStart != null && routeEnd != null) {
+            loadSelectedRoute();
+        }
+    }
+
+    private void loadSelectedRoute() {
+        String mode = travelModeCombo.getValue();
+        String profile = "Walk".equals(mode) ? "foot-walking"
+                : "Bike".equals(mode) ? "cycling-regular" : "driving-car";
+        statusLabel.setText("Loading " + mode.toLowerCase() + " route...");
+        routeDetailsLabel.setText(routeStart + "  →  " + routeEnd);
+
         Task<DrivingRoute> task = new Task<>() {
             @Override
             protected DrivingRoute call() throws Exception {
                 return MapTools.getInstance()
-                        .getDrivingRoute(startingAddress, endingAddress);
+                        .getRouteForMode(routeStart, routeEnd, profile);
             }
         };
 
@@ -187,13 +216,13 @@ public class MapController {
             };
 
             routePointsToShow = route.getRoutePoints();
-            statusLabel.setText("Route to shelter"); // CHANGE
+            statusLabel.setText(mode + " route to selected shelter");
 
             loadMapPage();
         });
 
         task.setOnFailed(event -> {
-            statusLabel.setText("Showing USC. The shelter route could not load.");
+            statusLabel.setText(mode + " route could not load. Try another mode.");
         });
 
         Thread backgroundThread = new Thread(task);

@@ -26,7 +26,7 @@ public class MapTools implements RoutingService {
         "https://api.heigit.org/openrouteservice/v2/directions/driving-car";
 
     private static final String ROUTE_GEOJSON_URL =
-        "https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson";
+        "https://api.heigit.org/openrouteservice/v2/directions/";
     private static MapTools mapTools;
     private final String apiKey = getApiKey();
     private final HttpClient httpClient;
@@ -316,12 +316,33 @@ public class MapTools implements RoutingService {
     public DrivingRoute getDrivingRoute(Address startingAddress, Address endingAddress) 
         throws IOException, InterruptedException {
 
+        return getRouteForMode(startingAddress, endingAddress, "driving-car");
+    }
+
+    /**
+     * Builds a drawable route for driving, walking, or biking.
+     * @param startingAddress address where the user starts
+     * @param endingAddress selected shelter address
+     * @param profile OpenRouteService travel profile
+     * @return route points and endpoint locations
+     * @throws IOException if the route cannot be loaded
+     * @throws InterruptedException if the request is interrupted
+     */
+    public DrivingRoute getRouteForMode(Address startingAddress, Address endingAddress,
+            String profile) throws IOException, InterruptedException {
+
+        if (!profile.equals("driving-car") && !profile.equals("foot-walking")
+                && !profile.equals("cycling-regular")) {
+            throw new IllegalArgumentException("Unknown travel mode.");
+        }
+
         Coordinates startCoordinates = getCoordinates(startingAddress);
         Coordinates endCoordinates = getCoordinates(endingAddress);
 
         ArrayList<Coordinates> routePoints = getRoutePoints(
                 startCoordinates,
-                endCoordinates
+                endCoordinates,
+                profile
         );
 
         MapLocation startingLocation = new MapLocation(
@@ -350,7 +371,8 @@ public class MapTools implements RoutingService {
      * @throws InterruptedException if the network operation is interrupted
      * @throws IllegalStateException if the API key is not set
      */
-    private ArrayList<Coordinates> getRoutePoints(Coordinates start,Coordinates end
+    private ArrayList<Coordinates> getRoutePoints(Coordinates start, Coordinates end,
+            String profile
     ) throws IOException, InterruptedException {
 
         String requestBody =
@@ -361,7 +383,7 @@ public class MapTools implements RoutingService {
                         "]]}";
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(ROUTE_GEOJSON_URL))
+                .uri(URI.create(ROUTE_GEOJSON_URL + profile + "/geojson"))
                 .header("Authorization", apiKey)
                 .header("Content-Type", "application/json")
                 .timeout(Duration.ofSeconds(15))

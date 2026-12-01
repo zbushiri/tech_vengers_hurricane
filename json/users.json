@@ -189,7 +189,7 @@
   {
     "safetyStatus": "safe",
     "lastName": "Grant",
-    "address": "5200 Lackawanna Boulevard, North Charleston, SC 29405",
+    "address": "361 Pisgah Church Road, Columbia, SC 29203",
     "verificationStatus": "verified",
     "roles": [
       "shelter_operator"
@@ -199,7 +199,7 @@
     "passwordHash": "felix2026",
     "firstName": "Felix",
     "phoneNumber": "843-555-0177",
-    "lastKnownLocation": "5200 Lackawanna Boulevard, North Charleston, SC 29405",
+    "lastKnownLocation": "361 Pisgah Church Road, Columbia, SC 29203",
     "safetyStatusUpdatedAt": "2026-10-22T08:00",
     "email": "felix.grant@example.com",
     "username": "felixgrant"

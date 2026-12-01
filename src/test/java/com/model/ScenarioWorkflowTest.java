@@ -23,9 +23,9 @@ public class ScenarioWorkflowTest {
     private HurricaneReliefApp app;
     private final RoutingService routes = (from, to) -> {
         if (from == null || to == null) throw new IOException("Invalid test address");
-        double meters = to.getStreet().contains("Lackawanna") ? 10000
-                : to.getStreet().contains("State Road") ? 20000
-                : to.getStreet().contains("Russellville") ? 30000 : 1200;
+        double meters = to.getStreet().contains("Pisgah Church") ? 10000
+                : to.getStreet().contains("Decker") ? 20000
+                : to.getStreet().contains("Bluefield") ? 30000 : 1200;
         return new RoutePlan(meters, List.of("TEST ROUTE ONLY: depart " + from, "TEST ROUTE ONLY: arrive " + to));
     };
 
@@ -91,15 +91,15 @@ public class ScenarioWorkflowTest {
 
     @Test public void shelterSelectionUsesDrivingDistanceInsteadOfListOrder() throws IOException {
         ReliefRequest r = createHousehold();
-        Shelter state = ShelterList.getInstance().getShelters().stream().filter(s -> s.getName().equals("State Road Shelter")).findFirst().orElseThrow();
+        Shelter state = ShelterList.getInstance().getShelters().stream().filter(s -> s.getName().equals("Dent Middle School")).findFirst().orElseThrow();
         HurricaneReliefApp alternateRoads = new HurricaneReliefApp((a,b) -> new RoutePlan(
-                b.getStreet().equals("1624 State Road") ? 100 : 10000, List.of("TEST directions")));
+                b.getStreet().equals("2721 Decker Boulevard") ? 100 : 10000, List.of("TEST directions")));
         assertSame(state, alternateRoads.findShelter(r));
     }
 
     @Test public void excludesFullSheltersMissingServicesAndInsufficientPetSpace() throws IOException {
         ReliefRequest r = createHousehold();
-        Shelter selected = app.findShelter(r); assertEquals("Lackawanna Community Shelter", selected.getName());
+        Shelter selected = app.findShelter(r); assertEquals("W.J. Keenan High School", selected.getName());
         assertTrue(selected.getAccommodations().containsAll(List.of(Accommodation.PET_FRIENDLY, Accommodation.MEDICAL_SUPPORT)));
         selected.setPetCapacity(0); assertNotSame(selected, app.findShelter(r));
         for (Shelter s : ShelterList.getInstance().getShelters()) s.setPetCapacity(0);
@@ -152,7 +152,7 @@ public class ScenarioWorkflowTest {
         Path second = app.exportTripSheet(r.getRequestId(), data.resolve("trip-sheets"));
         assertNotEquals(first, second); String text = Files.readString(first);
         for (String expected : List.of("David Carter, age 38", "Elena Carter, age 36", "Sophie Carter, age 9", "Buddy (dog)",
-                "803-555-0142", "asthma", "Volunteer to pickup", "Pickup to shelter", "Lackawanna Community Shelter", "1 Vendue Range"))
+                "803-555-0142", "asthma", "Volunteer to pickup", "Pickup to shelter", "W.J. Keenan High School", "1 Vendue Range"))
             assertTrue("Missing " + expected, text.contains(expected));
     }
 
@@ -223,7 +223,7 @@ public class ScenarioWorkflowTest {
         // Reload into empty shared stores to verify the persisted occupancy was not replayed.
         UserList.getInstance().getUsers().clear(); ShelterList.getInstance().getShelters().clear();
         ReliefRequestCatalog.getInstance().getRequests().clear(); app = new HurricaneReliefApp(routes); app.initialize();
-        Shelter shelter = ShelterList.getInstance().getShelters().stream().filter(s -> s.getName().equals("Lackawanna Community Shelter")).findFirst().orElseThrow();
+        Shelter shelter = ShelterList.getInstance().getShelters().stream().filter(s -> s.getName().equals("W.J. Keenan High School")).findFirst().orElseThrow();
         assertEquals(93, shelter.getOccupancy()); assertEquals(3, shelter.getOccupants().size()); assertEquals(1, shelter.getPetOccupancy());
         assertTrue(app.login("felixgrant", "felix2026"));
         UUID requestId = shelter.getAdmissions().get(0).requestId(); assertFalse(app.checkIn(requestId, shelter));

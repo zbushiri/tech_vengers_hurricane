@@ -13,6 +13,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import model.HurricaneReliefApp;
+import model.User;
 
 /**
  * Launches the original two-screen JavaFX template application.
@@ -103,7 +104,9 @@ public class App extends Application {
         MapController controller = loader.getController();
         scene.setRoot(root);
 
-        Address start = Address.fromString(USC_ADDRESS);
+        User user = getReliefApp().getCurrentUser();
+        Address start = user == null ? null : Address.fromString(user.getDepartureAddress());
+        if (start == null) start = Address.fromString(USC_ADDRESS);
         Address end = Address.fromString(shelter.getAddress());
         controller.showRouteOnMap(start, end);
     }

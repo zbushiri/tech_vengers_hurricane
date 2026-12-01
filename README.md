@@ -97,6 +97,20 @@ In VS Code, open **Run and Debug** and select:
 - If Maven cannot find a dependency, run `mvn compile` while connected to the
   internet.
 
+## Shelter Data
+
+The shelter list uses real Richland County emergency-shelter locations near
+Columbia and USC. Richland County decides which designated sites open for each
+emergency, so the capacities, services, occupancy, and open/full status in this
+class project are demonstration data rather than live public-safety information.
+
+Always confirm current shelter availability with the
+[South Carolina Emergency Management Division](https://www.scemd.org/stay-informed/emergency-shelters/)
+or the [American Red Cross open-shelter map](https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html).
+The designated locations come from the
+[Richland County emergency-shelter list](https://www.richlandcountysc.gov/Portals/0/Departments/CountyCouncil/Agendas/Council040417.pdf#page=132),
+and street addresses were checked against Richland School District One.
+
 ## Project Documents
 
 📄 [Requirements Document](https://github.com/zbushiri/tech_vengers_hurricane/blob/main/docs/requirements.pdf)
