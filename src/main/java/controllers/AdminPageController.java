@@ -14,4 +14,28 @@ public class AdminPageController {
     private void backToDashboard() throws IOException {
         App.setRoot("adminhome");
     }
+
+    /** Opens the relief-request scene. */
+    @FXML
+    private void openRequests() throws IOException {
+        App.setRoot("adminrequests");
+    }
+
+    /** Opens the shelter scene. */
+    @FXML
+    private void openShelters() throws IOException {
+        App.setRoot("adminshelters");
+    }
+
+    /** Opens the volunteer scene. */
+    @FXML
+    private void openVolunteers() throws IOException {
+        App.setRoot("adminvolunteers");
+    }
+
+    /** Opens the user scene. */
+    @FXML
+    private void openUsers() throws IOException {
+        App.setRoot("adminusers");
+    }
 }

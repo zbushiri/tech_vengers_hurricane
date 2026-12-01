@@ -32,16 +32,20 @@
             </HBox>
             <GridPane hgap="18.0" vgap="18.0">
                 <VBox spacing="8.0" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                    <Label text="Open requests" /><Label text="Request summary placeholder" />
+                    <Label text="Open requests" /><Label text="0 requests waiting for review" />
+                    <Button text="View requests" onAction="#openRequests" />
                 </VBox>
                 <VBox spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                    <Label text="Shelter capacity" /><Label text="Shelter summary placeholder" />
+                    <Label text="Shelter capacity" /><Label text="0 available spaces reported" />
+                    <Button text="View shelters" onAction="#openShelters" />
                 </VBox>
                 <VBox spacing="8.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                    <Label text="Volunteer status" /><Label text="Volunteer summary placeholder" />
+                    <Label text="Volunteer status" /><Label text="0 volunteers currently available" />
+                    <Button text="View volunteers" onAction="#openVolunteers" />
                 </VBox>
                 <VBox spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                    <Label text="Recent activity" /><Label text="Activity placeholder" />
+                    <Label text="User accounts" /><Label text="Review account access and verification" />
+                    <Button text="View users" onAction="#openUsers" />
                 </VBox>
             </GridPane>
         </VBox>
