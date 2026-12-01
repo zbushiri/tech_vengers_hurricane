@@ -15,10 +15,10 @@
             <padding><Insets top="28.0" right="20.0" bottom="28.0" left="20.0" /></padding>
             <Label text="Gamecock Relief" /><Label text="ADMIN NETWORK" />
             <Button text="Dashboard" maxWidth="Infinity" />
-            <Button text="Relief requests" maxWidth="Infinity" />
-            <Button text="Shelters" maxWidth="Infinity" />
-            <Button text="Volunteers" maxWidth="Infinity" />
-            <Button text="Users" maxWidth="Infinity" />
+            <Button text="Relief requests" onAction="#openRequests" maxWidth="Infinity" />
+            <Button text="Shelters" onAction="#openShelters" maxWidth="Infinity" />
+            <Button text="Volunteers" onAction="#openVolunteers" maxWidth="Infinity" />
+            <Button text="Users" onAction="#openUsers" maxWidth="Infinity" />
             <Region VBox.vgrow="ALWAYS" />
             <Button text="Log out" onAction="#logout" maxWidth="Infinity" />
         </VBox>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+<BorderPane prefHeight="760.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.AdminPageController">
+    <top><Button text="Back to dashboard" onAction="#backToDashboard" /></top>
+    <center><VBox spacing="14.0"><padding><Insets top="40" right="40" bottom="40" left="40"/></padding>
+        <Label text="VOLUNTEER MANAGEMENT" />
+        <Label text="Volunteers placeholder" />
+    </VBox></center>
+</BorderPane>
