@@ -19,6 +19,9 @@ import model.HurricaneReliefApp;
  * @author Team Tech-vengers
  */
 public class App extends Application {
+    /** Default starting point used by the Figma map demo. */
+    private static final String USC_ADDRESS =
+            "1400 Greene Street, Columbia, SC 29208";
     /**
      * Creates the JavaFX template application.
      */
@@ -85,7 +88,7 @@ public class App extends Application {
         MapController controller = loader.getController();
         scene.setRoot(root);
 
-        Address start = Address.fromString(getReliefApp().getCurrentUser().getDepartureAddress());
+        Address start = Address.fromString(USC_ADDRESS);
         Address end = Address.fromString(shelter.getAddress());
         controller.showRouteOnMap(start, end);
     }

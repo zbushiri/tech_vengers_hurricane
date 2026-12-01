@@ -1,13 +1,14 @@
 var map = null;
 var markers = [];
 var routeLine = null;
+var uscLocation = [33.9938, -81.0299];
 
 function createMap() {
     if (map !== null) {
         return;
     }
 
-    map = L.map("map").setView([32.7765, -79.9311], 11);
+    map = L.map("map").setView(uscLocation, 15);
 
     L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -16,6 +17,13 @@ function createMap() {
             attribution: "&copy; OpenStreetMap contributors"
         }
     ).addTo(map);
+
+    var uscMarker = L.marker(uscLocation)
+        .addTo(map)
+        .bindPopup("University of South Carolina")
+        .openPopup();
+
+    markers.push(uscMarker);
 }
 
 window.showLocations = function(locations) {
@@ -25,9 +33,15 @@ window.showLocations = function(locations) {
         marker.remove();
     });
 
-    markers = [];
+    markers = [
+        L.marker(uscLocation)
+            .addTo(map)
+            .bindPopup("University of South Carolina")
+    ];
 
     var bounds = L.latLngBounds();
+
+    bounds.extend(uscLocation);
 
     locations.forEach(function(location) {
         var position = [location.latitude, location.longitude];

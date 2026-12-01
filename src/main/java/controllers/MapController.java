@@ -32,6 +32,7 @@ public class MapController {
 
     @FXML
     private void initialize() {
+        statusLabel.setText("University of South Carolina");
         webView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == Worker.State.SUCCEEDED) {
@@ -47,6 +48,7 @@ public class MapController {
                     }
                 }
         );
+        loadMapPage();
     }
 
     /**
@@ -94,7 +96,7 @@ public class MapController {
         });
 
         task.setOnFailed(event -> {
-            statusLabel.setText("Map error: " + task.getException().getMessage()); // CHANGE
+            statusLabel.setText("Showing USC. Shelter locations could not load.");
         });
 
         Thread backgroundThread = new Thread(task);
@@ -181,7 +183,7 @@ public class MapController {
         });
 
         task.setOnFailed(event -> {
-            statusLabel.setText("Map error: " + task.getException().getMessage()); // CHANGE
+            statusLabel.setText("Showing USC. The shelter route could not load.");
         });
 
         Thread backgroundThread = new Thread(task);
