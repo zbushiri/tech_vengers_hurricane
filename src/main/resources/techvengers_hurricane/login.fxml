@@ -5,40 +5,42 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-
-<StackPane prefHeight="480.0" prefWidth="640.0" stylesheets="@styles.css"
-           xmlns="http://javafx.com/javafx/21"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="controllers.LoginController"
-           styleClass="login-screen">
-    <children>
-        <VBox alignment="CENTER" maxHeight="380.0" maxWidth="340.0" spacing="12.0" styleClass="login-card">
-            <children>
-                <Label text="Gamecock Relief" styleClass="app-name" />
-                <Label text="Welcome Back" styleClass="login-title" />
-                <Label text="Sign in to continue" styleClass="login-subtitle" />
-
-                <Label text="Username or email" prefWidth="280.0" styleClass="field-label" />
-                <TextField fx:id="usernameField" promptText="Enter username or Email"
-                           onAction="#login" maxWidth="280.0" />
-
-                <Label text="Password" prefWidth="280.0" styleClass="field-label" />
-                <PasswordField fx:id="passwordField" promptText="Enter password"
-                               onAction="#login" maxWidth="280.0" />
-
-                <Label fx:id="errorLabel" wrapText="true" styleClass="error-label" />
-                <Button fx:id="loginButton" text="Log In" defaultButton="true"
-                        onAction="#login" prefWidth="280.0" styleClass="login-button" />
-                <Hyperlink text="Don't have an account? Sign up" onAction="#openSignUp" styleClass="signup-link" />
-            </children>
-            <padding>
-                <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
-            </padding>
-        </VBox>
-    </children>
-    <padding>
-        <Insets bottom="35.0" left="35.0" right="35.0" top="35.0" />
-    </padding>
-</StackPane>
+<!-- Scene Builder shell for the Figma sign-in screen. -->
+<BorderPane prefHeight="760.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.LoginController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <padding><Insets top="22.0" right="32.0" bottom="22.0" left="32.0" /></padding>
+            <Label text="Gamecock Relief" /><Label text="NETWORK" />
+            <Region HBox.hgrow="ALWAYS" /><Label text="Emergency Support Network" />
+        </HBox>
+    </top>
+    <center>
+        <HBox alignment="CENTER" spacing="70.0">
+            <padding><Insets top="45.0" right="70.0" bottom="45.0" left="70.0" /></padding>
+            <VBox alignment="CENTER_LEFT" maxWidth="520.0" spacing="22.0" HBox.hgrow="ALWAYS">
+                <Label text="Help when the storm hits." wrapText="true" />
+                <Label text="Find open shelters, ask for help, or volunteer to get supplies to neighbors."
+                       maxWidth="500.0" wrapText="true" />
+                <Label text="✓ See open shelters near you" />
+                <Label text="✓ Request emergency assistance" />
+                <Label text="✓ Respond to relief requests" />
+            </VBox>
+            <VBox alignment="CENTER_LEFT" maxWidth="430.0" spacing="12.0" HBox.hgrow="ALWAYS">
+                <Label text="Welcome back" /><Label text="Sign in to your account" />
+                <Label text="Access relief resources and important updates." wrapText="true" />
+                <Label text="Username or email" />
+                <TextField fx:id="usernameField" promptText="name@example.com" onAction="#login" maxWidth="Infinity" />
+                <Label text="Password" />
+                <PasswordField fx:id="passwordField" promptText="Enter your password" onAction="#login" maxWidth="Infinity" />
+                <Label fx:id="errorLabel" wrapText="true" />
+                <Button fx:id="loginButton" text="Sign in" defaultButton="true" onAction="#login" maxWidth="Infinity" />
+                <Hyperlink text="Create an account" onAction="#openSignUp" />
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>

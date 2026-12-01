@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+<!-- Scene Builder shell for the Figma account and profile screen. -->
+<BorderPane prefHeight="760.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.AccountController">
+    <left><fx:include source="sidebar.fxml" /></left>
+    <center>
+        <VBox maxWidth="700.0" spacing="12.0">
+            <padding><Insets top="40.0" right="50.0" bottom="40.0" left="50.0" /></padding>
+            <Label text="ACCOUNT" />
+            <Label text="Profile and account details" />
+            <Label fx:id="nameLabel" />
+            <Label text="Email address" />
+            <TextField fx:id="emailField" />
+            <Label text="Phone number" />
+            <TextField fx:id="phoneField" />
+            <Label text="Home address" />
+            <TextField fx:id="addressField" />
+            <Button text="Save changes" onAction="#save" />
+            <Label fx:id="messageLabel" wrapText="true" />
+        </VBox>
+    </center>
+</BorderPane>

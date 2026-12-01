@@ -36,6 +36,7 @@ public class SidebarController {
             link("My requests", "myrequests", "requestform", "requestsubmitted", "requestdetails");
             link("Find shelters", "shelters", "shelterdetails");
         }
+        link("Account", "account");
         Button logout = new Button("Log Out");
         logout.setMaxWidth(Double.MAX_VALUE);
         logout.getStyleClass().add("rh-nav");

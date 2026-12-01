@@ -1,35 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-
-<StackPane prefHeight="480.0" prefWidth="640.0" stylesheets="@styles.css"
-           xmlns="http://javafx.com/javafx/21"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="controllers.HomeController"
-           styleClass="home-screen">
-    <children>
-        <VBox alignment="CENTER" maxHeight="320.0" maxWidth="420.0"
-              spacing="18.0" styleClass="login-card">
-            <children>
-                <Label text="Gamecock Relief" styleClass="app-name" />
-                <Label text="Help When It Matters Most" styleClass="welcome-title" />
-                <Label text="Find shelters, request assistance, and connect with volunteers during an emergency."
-                       maxWidth="330.0" textAlignment="CENTER" wrapText="true"
-                       styleClass="welcome-text" />
-                <Button fx:id="loginButton" text="Continue to Login"
-                        onAction="#goToLogin" prefWidth="280.0"
-                        styleClass="login-button" />
-            </children>
-            <padding>
-                <Insets bottom="35.0" left="35.0" right="35.0" top="35.0" />
-            </padding>
-        </VBox>
-    </children>
-    <padding>
-        <Insets bottom="35.0" left="35.0" right="35.0" top="35.0" />
-    </padding>
-</StackPane>
+<!-- Scene Builder shell for the Figma welcome screen. -->
+<BorderPane prefHeight="760.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.HomeController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <padding><Insets top="22.0" right="32.0" bottom="22.0" left="32.0" /></padding>
+            <Label text="Gamecock Relief" /><Label text="NETWORK" />
+            <Region HBox.hgrow="ALWAYS" /><Label text="A Team TechVengers project" />
+        </HBox>
+    </top>
+    <center>
+        <HBox alignment="CENTER" spacing="70.0">
+            <padding><Insets top="50.0" right="70.0" bottom="50.0" left="70.0" /></padding>
+            <VBox alignment="CENTER_LEFT" maxWidth="540.0" spacing="24.0" HBox.hgrow="ALWAYS">
+                <Label text="EMERGENCY SUPPORT NETWORK" />
+                <Label text="Help when the storm hits." wrapText="true" />
+                <Label text="Find open shelters, ask for help, or volunteer to get supplies to neighbors."
+                       maxWidth="520.0" wrapText="true" />
+                <Label text="✓ See open shelters near you" />
+                <Label text="✓ Request a ride, supplies, food, or medical help" wrapText="true" />
+                <Label text="✓ Volunteer to respond to relief requests" wrapText="true" />
+            </VBox>
+            <VBox alignment="CENTER" maxWidth="420.0" spacing="20.0" HBox.hgrow="ALWAYS">
+                <Label text="Welcome to Gamecock Relief" wrapText="true" />
+                <Label text="Access relief resources and important updates." wrapText="true" />
+                <Button fx:id="loginButton" text="Continue to sign in"
+                        onAction="#goToLogin" maxWidth="Infinity" />
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>

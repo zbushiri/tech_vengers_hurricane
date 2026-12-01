@@ -7,19 +7,19 @@
 <ScrollPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="controllers.SignupController"
-            stylesheets="@styles.css"
             fitToWidth="true">
-    <StackPane styleClass="signup-screen">
+    <StackPane>
         <padding>
             <Insets top="24" right="24" bottom="24" left="24"/>
         </padding>
-        <VBox maxWidth="340" spacing="8" styleClass="login-card">
+        <VBox maxWidth="520" spacing="8">
             <padding>
                 <Insets top="24" right="24" bottom="24" left="24"/>
             </padding>
 
-            <Label text="Gamecock Relief" styleClass="app-name"/>
-            <Label text="Create an account" styleClass="login-title"/>
+            <Label text="Gamecock Relief Network"/>
+            <Label text="Create your account"/>
+            <Label text="Choose how you want to use the emergency support network." wrapText="true"/>
 
             <Label text="First name"/>
             <TextField fx:id="firstNameField"/>
@@ -57,9 +57,9 @@
             <Label text="Confirm password"/>
             <PasswordField fx:id="confirmPasswordField"/>
 
-            <Label fx:id="errorLabel" wrapText="true" styleClass="error-label"/>
+            <Label fx:id="errorLabel" wrapText="true"/>
             <Button text="Create account" onAction="#createAccount"
-                    defaultButton="true" maxWidth="Infinity" styleClass="login-button"/>
+                    defaultButton="true" maxWidth="Infinity"/>
             <Hyperlink text="Back to sign in" onAction="#backToLogin"/>
         </VBox>
     </StackPane>
