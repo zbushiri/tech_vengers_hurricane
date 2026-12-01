@@ -64,9 +64,22 @@ public class App extends Application {
      * @throws IOException if map_view.fxml cannot be loaded
      */
     public static void showShelterMap() throws IOException {
+        showShelterMap(null);
+    }
+
+    /**
+     * Opens the shelter map from the administrator shelter scene.
+     * @throws IOException if map_view.fxml cannot be loaded
+     */
+    public static void showAdminShelterMap() throws IOException {
+        showShelterMap("adminshelters");
+    }
+
+    private static void showShelterMap(String backScene) throws IOException {
         FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
         Parent root = loader.load();
         MapController controller = loader.getController();
+        controller.setBackScene(backScene);
         scene.setRoot(root);
 
         ArrayList<Address> addresses = new ArrayList<>();
@@ -74,7 +87,9 @@ public class App extends Application {
             Address address = Address.fromString(shelter.getAddress());
             if (address != null) addresses.add(address);
         }
-        controller.showAddressesOnMap(addresses.toArray(new Address[0]));
+        if (!addresses.isEmpty()) {
+            controller.showAddressesOnMap(addresses.toArray(new Address[0]));
+        }
     }
     
     /**

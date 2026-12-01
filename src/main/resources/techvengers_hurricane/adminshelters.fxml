@@ -24,7 +24,7 @@
             <HBox alignment="CENTER_LEFT"><VBox><Label text="SHELTERS"/><Label text="Monitor capacity, status, and services"/></VBox>
                 <Region HBox.hgrow="ALWAYS"/><Button text="Add shelter"/></HBox>
             <HBox spacing="10"><TextField promptText="Search shelters" HBox.hgrow="ALWAYS"/>
-                <ComboBox promptText="Status"/><Button text="Map view"/><Button text="Search"/></HBox>
+                <ComboBox promptText="Status"/><Button text="Map view" onAction="#openMap"/><Button text="Search"/></HBox>
             <TableView VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn text="Shelter" prefWidth="190"/><TableColumn text="Address" prefWidth="280"/>
@@ -40,7 +40,7 @@
                         <Label text="Services:" GridPane.rowIndex="2"/><TextField promptText="Food, medical, pets" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
                         <Label text="Status:" GridPane.rowIndex="3"/><ComboBox promptText="Open or closed" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
                     </GridPane>
-                    <HBox spacing="10"><Button text="Save shelter"/><Button text="Check in household"/><Button text="View on map"/></HBox>
+                    <HBox spacing="10"><Button text="Save shelter"/><Button text="Check in household"/><Button text="View on map" onAction="#openMap"/></HBox>
                 </VBox></content>
             </TitledPane>
         </VBox>

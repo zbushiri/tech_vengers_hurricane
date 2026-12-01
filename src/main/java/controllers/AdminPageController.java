@@ -34,6 +34,12 @@ public class AdminPageController {
         App.setRoot("adminshelters");
     }
 
+    /** Opens the shelter map and returns here when Back is pressed. */
+    @FXML
+    private void openMap() throws IOException {
+        App.showAdminShelterMap();
+    }
+
     /** Opens the volunteer scene. */
     @FXML
     private void openVolunteers() throws IOException {

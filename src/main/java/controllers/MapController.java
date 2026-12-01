@@ -1,4 +1,5 @@
 package controllers;
+import java.io.IOException;
 import java.util.ArrayList;
 
 import javafx.animation.PauseTransition;
@@ -24,11 +25,20 @@ public class MapController {
     private Label statusLabel; // CHANGE: shows loading/errors on screen
     private MapLocation[] locationsToShow;
     private ArrayList<Coordinates> routePointsToShow;
+    private String backScene;
 
     /**
      * Creates the controller; JavaFX calls this when loading the FXML.
      */
     public MapController() { } // CHANGE: javadoc plugin wants a documented constructor
+
+    /**
+     * Sets the FXML scene opened by the Back button.
+     * @param backScene FXML name without the file extension
+     */
+    public void setBackScene(String backScene) {
+        this.backScene = backScene;
+    }
 
     @FXML
     private void initialize() {
@@ -222,6 +232,14 @@ public class MapController {
     // CHANGE: Back button from map_view.fxml returns to Nate's shelter list
     @FXML
     private void goBack() {
+        if (backScene != null) {
+            try {
+                App.setRoot(backScene);
+            } catch (IOException exception) {
+                statusLabel.setText("Could not return to the previous page.");
+            }
+            return;
+        }
         Pages.go("shelters");
     }
 }

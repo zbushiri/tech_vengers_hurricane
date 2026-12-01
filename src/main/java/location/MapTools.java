@@ -28,7 +28,7 @@ public class MapTools implements RoutingService {
     private static final String ROUTE_GEOJSON_URL =
         "https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson";
     private static MapTools mapTools;
-    private final String apiKey = System.getenv("MAP_API_KEY");
+    private final String apiKey = getApiKey();
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
     private final HashMap<String, Coordinates> savedCoordinates = new HashMap<>();
@@ -40,6 +40,17 @@ public class MapTools implements RoutingService {
                 .build();
 
         objectMapper = new ObjectMapper();
+    }
+
+    /**
+     * Reads the project API key while still accepting the older variable name.
+     * @return the configured API key, or null when neither variable is set
+     */
+    private static String getApiKey() {
+        String key = System.getenv("HURRICANE_API");
+        return key == null || key.isBlank()
+                ? System.getenv("MAP_API_KEY")
+                : key;
     }
 
     /**
@@ -392,7 +403,7 @@ public class MapTools implements RoutingService {
     private void checkForApiKey() {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException(
-                    "MAP_API_KEY environment variable has not been set."
+                    "HURRICANE_API environment variable has not been set."
             );
         }
     }
