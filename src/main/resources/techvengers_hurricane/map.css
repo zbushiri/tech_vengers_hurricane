@@ -1,1 +1,7 @@
 html, body, #map { width: 100%; height: 100%; margin: 0; }
+
+.route-option {
+    margin: 8px 4px 0 0;
+    padding: 5px 8px;
+    cursor: pointer;
+}

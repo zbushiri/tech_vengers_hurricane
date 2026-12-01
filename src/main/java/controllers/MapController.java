@@ -11,6 +11,7 @@ import javafx.scene.control.Label; // CHANGE: for the status label
 import javafx.scene.web.WebView;
 import javafx.util.Duration;
 import location.*; // CHANGE: our location package
+import netscape.javascript.JSObject;
 import techvengers_hurricane.App; // CHANGE: to find map.html
 
 /**
@@ -47,6 +48,14 @@ public class MapController {
         this.backScene = backScene;
     }
 
+    /**
+     * Sets the location used when a shelter marker's route option is selected.
+     * @param routeStart signed-in user's saved address or the USC fallback
+     */
+    public void setRouteStart(Address routeStart) {
+        this.routeStart = routeStart;
+    }
+
     @FXML
     private void initialize() {
         statusLabel.setText("University of South Carolina");
@@ -59,6 +68,9 @@ public class MapController {
                                 new PauseTransition(Duration.millis(250));
 
                         pause.setOnFinished(event -> {
+                            JSObject window = (JSObject) webView.getEngine()
+                                    .executeScript("window");
+                            window.setMember("javaMap", this);
                             showLocationsOnMap();
                             drawRouteOnMap();
                         });
@@ -182,6 +194,24 @@ public class MapController {
         routeStart = startingAddress;
         routeEnd = endingAddress;
         loadSelectedRoute();
+    }
+
+    /**
+     * Receives a shelter and travel mode selected from a map marker popup.
+     * @param address shelter address shown by the marker
+     * @param mode Drive, Walk, or Bike
+     */
+    public void routeToAddress(String address, String mode) {
+        Address destination = Address.fromString(address);
+        if (routeStart == null || destination == null) {
+            statusLabel.setText("A starting location and shelter are required.");
+            return;
+        }
+
+        routeEnd = destination;
+        boolean modeChanged = !mode.equals(travelModeCombo.getValue());
+        travelModeCombo.setValue(mode);
+        if (!modeChanged) loadSelectedRoute();
     }
 
     /** Recalculates the route when the user changes travel mode. */

@@ -81,6 +81,7 @@ public class App extends Application {
         Parent root = loader.load();
         MapController controller = loader.getController();
         controller.setBackScene(backScene);
+        controller.setRouteStart(getRouteStart());
         scene.setRoot(root);
 
         ArrayList<Address> addresses = new ArrayList<>();
@@ -104,11 +105,15 @@ public class App extends Application {
         MapController controller = loader.getController();
         scene.setRoot(root);
 
-        User user = getReliefApp().getCurrentUser();
-        Address start = user == null ? null : Address.fromString(user.getDepartureAddress());
-        if (start == null) start = Address.fromString(USC_ADDRESS);
+        Address start = getRouteStart();
         Address end = Address.fromString(shelter.getAddress());
         controller.showRouteOnMap(start, end);
+    }
+
+    private static Address getRouteStart() {
+        User user = getReliefApp().getCurrentUser();
+        Address start = user == null ? null : Address.fromString(user.getDepartureAddress());
+        return start == null ? Address.fromString(USC_ADDRESS) : start;
     }
 
     /**

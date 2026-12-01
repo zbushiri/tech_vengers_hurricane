@@ -46,9 +46,30 @@ window.showLocations = function(locations) {
     locations.forEach(function(location) {
         var position = [location.latitude, location.longitude];
 
+        var popup = document.createElement("div");
+        var address = document.createElement("strong");
+        address.textContent = location.address;
+        popup.appendChild(address);
+
+        var instructions = document.createElement("div");
+        instructions.textContent = "Choose a route:";
+        popup.appendChild(instructions);
+
+        ["Drive", "Walk", "Bike"].forEach(function(mode) {
+            var button = document.createElement("button");
+            button.textContent = mode;
+            button.className = "route-option";
+            button.onclick = function() {
+                if (window.javaMap) {
+                    window.javaMap.routeToAddress(location.address, mode);
+                }
+            };
+            popup.appendChild(button);
+        });
+
         var marker = L.marker(position)
             .addTo(map)
-            .bindPopup(location.address);
+            .bindPopup(popup);
 
         markers.push(marker);
         bounds.extend(position);
