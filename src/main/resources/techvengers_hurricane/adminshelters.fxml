@@ -5,7 +5,7 @@
 <BorderPane prefHeight="760.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.AdminPageController">
     <left>
-        <VBox prefWidth="230.0" spacing="12.0">
+        <VBox prefWidth="230.0" spacing="14.0">
             <padding><Insets top="28" right="20" bottom="28" left="20"/></padding>
             <Label text="Gamecock Relief"/><Label text="ADMIN NETWORK"/>
             <Button text="Dashboard" onAction="#backToDashboard" maxWidth="Infinity"/>
@@ -13,7 +13,9 @@
             <Button text="Shelters" disable="true" maxWidth="Infinity"/>
             <Button text="Volunteers" onAction="#openVolunteers" maxWidth="Infinity"/>
             <Button text="Users" onAction="#openUsers" maxWidth="Infinity"/>
-            <Region VBox.vgrow="ALWAYS"/><Label text="Administrator account"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <Label text="Administrator account"/>
+            <Button text="Log out" onAction="#logout" maxWidth="Infinity"/>
         </VBox>
     </left>
     <center>

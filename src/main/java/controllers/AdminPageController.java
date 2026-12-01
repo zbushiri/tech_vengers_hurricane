@@ -9,6 +9,13 @@ import techvengers_hurricane.App;
  * Supplies shared navigation for the unfinished administrator scenes.
  */
 public class AdminPageController {
+    /** Signs out and returns to the welcome scene. */
+    @FXML
+    private void logout() throws IOException {
+        App.getReliefApp().logout();
+        App.setRoot("home");
+    }
+
     /** Returns to the administrator dashboard shell. */
     @FXML
     private void backToDashboard() throws IOException {
