@@ -6,10 +6,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import techvengers_hurricane.App;
-import model.AccountRole;
 import model.AvailabilityStatus;
 import model.BackgroundCheckStatus;
-import model.User;
 import model.VolunteerProfile;
 
 /**
@@ -71,13 +69,7 @@ public class LoginController {
         }
 
         if (App.getReliefApp().login(username, password)) {
-            User user = App.getReliefApp().getCurrentUser();
-            if (user != null && (user.hasRole(AccountRole.COORDINATOR)
-                    || user.hasRole(AccountRole.SHELTER_OPERATOR))) {
-                App.setRoot("adminhome");
-            } else {
-                App.setRoot("rolehome");
-            }
+            App.setRoot("rolehome");
         } else {
             errorLabel.setText("Incorrect username, email, or password.");
             passwordField.clear();
