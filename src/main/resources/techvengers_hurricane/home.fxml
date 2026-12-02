@@ -54,12 +54,12 @@
                 <VBox alignment="CENTER_LEFT" minWidth="400.0" prefWidth="420.0" maxWidth="420.0" spacing="6.0"
                       styleClass="auth-card">
                     <Label text="Welcome to Gamecock Relief" wrapText="true" styleClass="auth-card-title" />
-                    <Label text="One place for victims and volunteers during a storm."
+                    <Label text="One place for residents and volunteers during a storm."
                            wrapText="true" styleClass="auth-card-sub" />
                     <Region minHeight="12.0" />
                     <VBox spacing="12.0" styleClass="volunteer-box">
                         <VBox spacing="2.0">
-                            <Label text="Victims" styleClass="field-label" />
+                            <Label text="Residents" styleClass="field-label" />
                             <Label text="Request a ride, supplies, food, or medical help." wrapText="true" styleClass="muted" />
                         </VBox>
                         <VBox spacing="2.0">
