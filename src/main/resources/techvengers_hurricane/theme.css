@@ -1,0 +1,525 @@
+
+/*
+ * Gamecock Relief shared theme. Every screen's CSS file imports this first.
+ * Colors and fonts come from the team Figma:
+ *   garnet #73000A, dark garnet #570008, sidebar black #171717,
+ *   page background #F6F6F6, text #1F1F1F, muted text #5F5C5A, lines #DEDBD8,
+ *   body font DM Sans, headings Manrope.
+ * @author Team Tech-vengers
+ */
+
+/* ---------- Fonts (files live in resources/techvengers_hurricane/fonts) ---------- */
+@font-face {
+    font-family: "DM Sans";
+    src: url("fonts/DMSans-Regular.ttf");
+}
+@font-face {
+    font-family: "DM Sans";
+    font-weight: bold;
+    src: url("fonts/DMSans-Bold.ttf");
+}
+@font-face {
+    font-family: "Manrope";
+    font-weight: bold;
+    src: url("fonts/Manrope-Bold.ttf");
+}
+
+/* ---------- Base ---------- */
+.root {
+    -fx-font-family: "DM Sans";
+    -fx-font-size: 13px;
+    -fx-background-color: #f6f6f6;
+    -fx-accent: #73000a;
+    -fx-focus-color: #73000a;
+    -fx-faint-focus-color: transparent;
+    -fx-text-background-color: #1f1f1f;
+}
+
+/* ---------- Buttons ---------- */
+.button {
+    -fx-background-color: #cfcbc8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-text-fill: #1f1f1f;
+    -fx-font-weight: bold;
+    -fx-padding: 9 16 9 16;
+    -fx-cursor: hand;
+}
+.button:hover {
+    -fx-background-color: #b9b4b1, #f4f2f1;
+}
+.button:pressed {
+    -fx-background-color: #b9b4b1, #ebe8e6;
+}
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+/* Default buttons (defaultButton="true") and btn-primary are garnet. */
+.button:default,
+.btn-primary {
+    -fx-background-color: #73000a;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-text-fill: white;
+}
+.button:default:hover,
+.btn-primary:hover {
+    -fx-background-color: #570008;
+}
+.button:default:pressed,
+.btn-primary:pressed {
+    -fx-background-color: #3e0005;
+}
+
+.btn-large {
+    -fx-font-size: 14px;
+    -fx-padding: 12 20 12 20;
+}
+
+/* ---------- Text inputs ---------- */
+.text-field,
+.password-field,
+.text-area {
+    -fx-background-color: #cfcbc8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 9 12 9 12;
+    -fx-text-fill: #1f1f1f;
+    -fx-prompt-text-fill: #9a9693;
+    -fx-highlight-fill: #f4e6e8;
+    -fx-highlight-text-fill: #1f1f1f;
+}
+.text-field:focused,
+.password-field:focused,
+.text-area:focused {
+    -fx-background-color: #73000a, white;
+    -fx-background-insets: 0, 1.5;
+}
+.text-area .content {
+    -fx-background-color: white;
+    -fx-background-radius: 7;
+}
+
+/* ---------- Combo boxes ---------- */
+.combo-box {
+    -fx-background-color: #cfcbc8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 2 4 2 4;
+}
+.combo-box:hover {
+    -fx-background-color: #b9b4b1, white;
+}
+.combo-box:focused,
+.combo-box:showing {
+    -fx-background-color: #73000a, white;
+    -fx-background-insets: 0, 1.5;
+}
+.combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #1f1f1f;
+    -fx-padding: 6 8 6 8;
+}
+.combo-box .arrow {
+    -fx-background-color: #5f5c5a;
+}
+.combo-box .arrow-button {
+    -fx-background-color: transparent;
+}
+.combo-box-popup .list-view {
+    -fx-background-color: #dedbd8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 14, 0, 0, 4);
+}
+.combo-box-popup .list-cell {
+    -fx-padding: 8 12 8 12;
+    -fx-background-color: white;
+    -fx-text-fill: #1f1f1f;
+}
+.combo-box-popup .list-cell:hover,
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #f4e6e8;
+    -fx-text-fill: #73000a;
+}
+
+/* ---------- Check boxes and links ---------- */
+.check-box {
+    -fx-text-fill: #1f1f1f;
+}
+.check-box .box {
+    -fx-background-color: #cfcbc8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4, 3;
+    -fx-padding: 3;
+}
+.check-box:selected .box {
+    -fx-background-color: #73000a;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+}
+.check-box:selected .mark {
+    -fx-background-color: white;
+}
+
+.hyperlink {
+    -fx-text-fill: #73000a;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-underline: false;
+    -fx-padding: 2 0 2 0;
+}
+.hyperlink:hover {
+    -fx-underline: true;
+}
+.hyperlink:visited {
+    -fx-text-fill: #73000a;
+}
+
+/* ---------- Scroll panes and bars ---------- */
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+.scroll-pane {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+.scroll-bar .thumb {
+    -fx-background-color: #cfcbc8;
+    -fx-background-radius: 6;
+    -fx-background-insets: 2;
+}
+.scroll-bar .thumb:hover {
+    -fx-background-color: #9a9693;
+}
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
+
+/* ---------- Tables (admin screens) ---------- */
+.table-view {
+    -fx-background-color: #dedbd8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10;
+    -fx-padding: 1;
+    -fx-table-cell-border-color: #efedeb;
+    -fx-selection-bar: #f4e6e8;
+    -fx-selection-bar-non-focused: #f4e6e8;
+}
+.table-view:focused {
+    -fx-background-color: #dedbd8, white;
+}
+.table-view .column-header-background {
+    -fx-background-color: #faf9f8;
+    -fx-background-radius: 10 10 0 0;
+}
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #dedbd8 transparent;
+    -fx-size: 40;
+}
+.table-view .column-header .label {
+    -fx-text-fill: #5f5c5a;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-alignment: center-left;
+    -fx-padding: 0 10 0 10;
+}
+.table-row-cell {
+    -fx-cell-size: 42;
+    -fx-background-color: white;
+    -fx-text-fill: #1f1f1f;
+}
+.table-row-cell:selected {
+    -fx-background-color: #f4e6e8;
+}
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #73000a;
+}
+.table-cell {
+    -fx-padding: 0 10 0 10;
+    -fx-alignment: center-left;
+}
+.table-view .placeholder .label {
+    -fx-text-fill: #9a9693;
+    -fx-font-size: 14px;
+}
+
+/* ---------- Titled panes (admin detail panels) ---------- */
+.titled-pane > .title {
+    -fx-background-color: #dedbd8, white;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10 10 0 0, 9 9 0 0;
+    -fx-padding: 12 16 12 16;
+}
+.titled-pane > .title > .text {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-fill: #1f1f1f;
+}
+.titled-pane > .title > .arrow-button > .arrow {
+    -fx-background-color: #73000a;
+}
+.titled-pane > .content {
+    -fx-background-color: #dedbd8, white;
+    -fx-background-insets: 0, 0 1 1 1;
+    -fx-background-radius: 0 0 10 10;
+    -fx-border-color: transparent;
+}
+.titled-pane:collapsed > .title {
+    -fx-background-radius: 10, 9;
+}
+
+/* ---------- Shared text styles ---------- */
+.h1 {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 30px;
+    -fx-text-fill: #1f1f1f;
+}
+.h2 {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 22px;
+    -fx-text-fill: #1f1f1f;
+}
+.h3 {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+    -fx-text-fill: #1f1f1f;
+}
+.kicker {
+    -fx-text-fill: #73000a;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.muted {
+    -fx-text-fill: #5f5c5a;
+}
+.field-label {
+    -fx-text-fill: #1f1f1f;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+}
+.error-label {
+    -fx-text-fill: #b52832;
+    -fx-font-size: 12.5px;
+}
+.success-label {
+    -fx-text-fill: #27694b;
+    -fx-font-weight: bold;
+}
+.section-divider {
+    -fx-background-color: #dedbd8;
+    -fx-min-height: 1;
+    -fx-max-height: 1;
+}
+
+/* ---------- Brand lockup (used on dark backgrounds) ---------- */
+.brand-mark {
+    -fx-background-color: #73000a;
+    -fx-background-radius: 10;
+    -fx-min-width: 40;
+    -fx-min-height: 40;
+    -fx-max-width: 40;
+    -fx-max-height: 40;
+}
+.brand-mark-text {
+    -fx-text-fill: white;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+.brand-name {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+    -fx-text-fill: white;
+}
+.brand-sub {
+    -fx-text-fill: #ffb1b7;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+}
+
+/* ---------- Sign-in, welcome, and sign-up screens (dark Figma "auth" page) ---------- */
+.auth-root,
+.auth-root > .viewport {
+    -fx-background-color: #171717;
+    -fx-background: #171717;
+}
+.auth-header {
+    -fx-border-color: transparent transparent rgba(255, 255, 255, 0.08) transparent;
+}
+.auth-credit {
+    -fx-text-fill: #a3a3a3;
+    -fx-font-size: 12.5px;
+}
+.auth-kicker {
+    -fx-text-fill: #d4d4d4;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+}
+.live-dot {
+    -fx-background-color: #55bd89;
+    -fx-background-radius: 5;
+    -fx-min-width: 9;
+    -fx-min-height: 9;
+    -fx-max-width: 9;
+    -fx-max-height: 9;
+    -fx-effect: dropshadow(gaussian, rgba(85, 189, 137, 0.45), 6, 0.4, 0, 0);
+}
+.auth-headline {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 46px;
+    -fx-text-fill: white;
+    -fx-line-spacing: -4;
+}
+.auth-lead {
+    -fx-text-fill: #c9c9c9;
+    -fx-font-size: 16px;
+    -fx-line-spacing: 4;
+}
+.auth-check {
+    -fx-text-fill: #e5e5e5;
+    -fx-font-size: 14px;
+}
+.auth-check-icon {
+    -fx-text-fill: #ffb1b7;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+.alert-box {
+    -fx-background-color: rgba(115, 0, 10, 0.28);
+    -fx-border-color: rgba(232, 121, 125, 0.35);
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 16 18 16 18;
+}
+.alert-icon {
+    -fx-background-color: rgba(210, 75, 80, 0.25);
+    -fx-background-radius: 10;
+    -fx-min-width: 42;
+    -fx-min-height: 42;
+    -fx-max-width: 42;
+    -fx-max-height: 42;
+}
+.alert-icon .label {
+    -fx-text-fill: #f19498;
+    -fx-font-size: 18px;
+}
+.alert-kicker {
+    -fx-text-fill: #e58a8d;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.alert-title {
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.alert-body {
+    -fx-text-fill: #bdbdbd;
+    -fx-font-size: 12px;
+}
+.auth-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-padding: 34;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 40, 0.1, 0, 14);
+}
+.auth-card-title {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 26px;
+    -fx-text-fill: #1f1f1f;
+}
+.auth-card-sub {
+    -fx-text-fill: #5f5c5a;
+    -fx-font-size: 13.5px;
+}
+.auth-footnote {
+    -fx-text-fill: #5f5c5a;
+    -fx-font-size: 12.5px;
+}
+.volunteer-box {
+    -fx-background-color: #faf7f7;
+    -fx-border-color: transparent transparent transparent #73000a;
+    -fx-border-width: 0 0 0 3;
+    -fx-padding: 12 14 12 14;
+}
+
+/* ---------- Admin screens ---------- */
+.admin-page {
+    -fx-padding: 24 28 24 28;
+}
+.admin-header-actions .button {
+    -fx-padding: 8 14 8 14;
+}
+.stat-card {
+    -fx-background-color: white;
+    -fx-border-color: #dedbd8;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 20 22 20 22;
+}
+.stat-card:hover {
+    -fx-border-color: #c9a3a7;
+}
+.stat-title {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 17px;
+    -fx-text-fill: #1f1f1f;
+}
+.stat-icon {
+    -fx-background-color: #f4e6e8;
+    -fx-background-radius: 10;
+    -fx-min-width: 40;
+    -fx-min-height: 40;
+    -fx-max-width: 40;
+    -fx-max-height: 40;
+}
+.stat-icon .label {
+    -fx-text-fill: #73000a;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+.detail-key {
+    -fx-text-fill: #5f5c5a;
+    -fx-font-weight: bold;
+}
+
+/* ---------- Map screen ---------- */
+.map-bar {
+    -fx-background-color:white;
+    -fx-border-color: transparent transparent #dedbd8 transparent;
+    -fx-padding: 12 20 12 20;
+} 
+.map-footer {
+    -fx-background-color:white;
+    -fx-border-color: #dedbd8 transparent transparent transparent;
+    -fx-padding: 12 20 12 20;
+}
+.map-title {
+    -fx-font-family: "Manrope";
+    -fx-font-weight: bold;
+    -fx-font-size: 17px;
+    -fx-text-fill: #1f1f1f;
+}
