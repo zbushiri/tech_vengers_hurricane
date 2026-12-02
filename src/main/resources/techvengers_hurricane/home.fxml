@@ -15,7 +15,7 @@
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="auth-header">
             <padding><Insets top="20.0" right="40.0" bottom="20.0" left="40.0" /></padding>
-            <StackPane styleClass="brand-mark"><Label text="âœš" styleClass="brand-mark-text" /></StackPane>
+            <StackPane styleClass="brand-mark"><Label text="&#x271A;" styleClass="brand-mark-text" /></StackPane>
             <VBox alignment="CENTER_LEFT">
                 <Label text="Gamecock Relief" styleClass="brand-name" />
                 <Label text="NETWORK" styleClass="brand-sub" />
@@ -37,12 +37,12 @@
                     <Label text="Find open shelters, ask for help, or volunteer to get supplies to neighbors."
                            wrapText="true" styleClass="auth-lead" />
                     <VBox spacing="10.0">
-                        <HBox spacing="10.0"><Label text="âœ“" styleClass="auth-check-icon" /><Label text="See open shelters near you" wrapText="true" styleClass="auth-check" /></HBox>
-                        <HBox spacing="10.0"><Label text="âœ“" styleClass="auth-check-icon" /><Label text="Request emergency assistance" wrapText="true" styleClass="auth-check" /></HBox>
-                        <HBox spacing="10.0"><Label text="âœ“" styleClass="auth-check-icon" /><Label text="Respond to relief requests" wrapText="true" styleClass="auth-check" /></HBox>
+                        <HBox spacing="10.0"><Label text="&#x2713;" styleClass="auth-check-icon" /><Label text="See open shelters near you" wrapText="true" styleClass="auth-check" /></HBox>
+                        <HBox spacing="10.0"><Label text="&#x2713;" styleClass="auth-check-icon" /><Label text="Request emergency assistance" wrapText="true" styleClass="auth-check" /></HBox>
+                        <HBox spacing="10.0"><Label text="&#x2713;" styleClass="auth-check-icon" /><Label text="Respond to relief requests" wrapText="true" styleClass="auth-check" /></HBox>
                     </VBox>
                     <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="alert-box">
-                        <StackPane styleClass="alert-icon"><Label text="âš " /></StackPane>
+                        <StackPane styleClass="alert-icon"><Label text="&#x26A0;" /></StackPane>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                             <Label text="ACTIVE ALERT" styleClass="alert-kicker" />
                             <Label text="Hurricane Scarlett" styleClass="alert-title" />
