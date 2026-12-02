@@ -26,7 +26,7 @@
     <bottom>
         <HBox alignment="CENTER_LEFT">
             <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
-            <Label fx:id="routeDetailsLabel" text="Select a shelter to view a route" wrapText="true"/>
+            <Label fx:id="routeDetailsLabel" text="Select a location to view a route" wrapText="true"/>
         </HBox>
     </bottom>
 </BorderPane>

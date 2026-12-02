@@ -288,7 +288,7 @@ public class MapController {
         webView.getEngine().executeScript(javascript.toString());
     }
 
-    // CHANGE: Back button from map_view.fxml returns to Nate's shelter list
+    /** Returns to the page that opened the shared map. */
     @FXML
     private void goBack() {
         if (backScene != null) {

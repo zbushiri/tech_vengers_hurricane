@@ -4,8 +4,8 @@
   <b>Team Tech-vengers</b> · CSCE 247 Software Engineering · University of South Carolina
 </p>
 
-Gamecock Relief Network is a Java disaster-relief application for residents,
-volunteers, shelter operators, and coordinators.
+Gamecock Relief Network is a Java disaster-relief application for residents
+and volunteers.
 
 ## Prototype
 
@@ -21,7 +21,6 @@ volunteers, shelter operators, and coordinators.
 |------|----------|-------|----------|
 | Volunteer | rosadelgado | rosa.delgado@example.com | rosa2026 |
 | Resident | johndoe | john.doe@example.com | password123 |
-| Shelter Operator | felixgrant | felix.grant@example.com | felix2026 |
 
 > Prototype screens were built with help from AI tools (Figma Make) and reviewed and edited by the team.
 

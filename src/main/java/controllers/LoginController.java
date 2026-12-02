@@ -6,9 +6,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import techvengers_hurricane.App;
-import model.AvailabilityStatus;
-import model.BackgroundCheckStatus;
-import model.VolunteerProfile;
 
 /**
  * Handles the login form and sends the user to their account screen.
@@ -42,17 +39,6 @@ public class LoginController {
         if (username.isEmpty() && password.isEmpty()) {
             App.getReliefApp().login("test123", "testing");
             App.setRoot("rolehome");
-            return;
-        }
-
-        // The old admin demo login now opens the volunteer version of the app.
-        if ("admin".equalsIgnoreCase(username) && password.isEmpty()) {
-            if (App.getReliefApp().login("testvolunteer", "testing")) {
-                VolunteerProfile volunteer = App.getReliefApp().getCurrentUser().getVolunteerProfile();
-                volunteer.setBackgroundCheckStatus(BackgroundCheckStatus.VERIFIED);
-                volunteer.setAvailability(AvailabilityStatus.AVAILABLE);
-                App.setRoot("rolehome");
-            }
             return;
         }
 
