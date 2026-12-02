@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import controllers.MapController;
 import location.Address;
 import model.Shelter;
+import model.ReliefRequest;
 
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -108,6 +109,21 @@ public class App extends Application {
         Address start = getRouteStart();
         Address end = Address.fromString(shelter.getAddress());
         controller.showRouteOnMap(start, end);
+    }
+
+    /**
+     * Opens a route from the volunteer's location to a resident request.
+     * @param request request the volunteer is reviewing
+     * @throws IOException if the map screen cannot be loaded
+     */
+    public static void showRequestMap(ReliefRequest request) throws IOException {
+        FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
+        Parent root = loader.load();
+        MapController controller = loader.getController();
+        controller.setBackScene("openrequests");
+        scene.setRoot(root);
+
+        controller.showRouteOnMap(getRouteStart(), Address.fromString(request.getLocation()));
     }
 
     private static Address getRouteStart() {

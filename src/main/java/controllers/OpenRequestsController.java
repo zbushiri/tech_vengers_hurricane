@@ -1,11 +1,22 @@
 package controllers;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import location.Address;
+import location.Coordinates;
+import location.MapTools;
 import model.ReliefRequest;
 import model.VolunteerProfile;
+import techvengers_hurricane.App;
 
 /**
  * Volunteer list of open resident requests that can be reviewed and claimed.
@@ -14,6 +25,8 @@ import model.VolunteerProfile;
 public class OpenRequestsController extends PageController {
     private final VBox list = new VBox(18);
     private final Label message = RequestCards.message();
+    private final Map<UUID, Double> milesAway = new HashMap<>();
+    private boolean distancesLoaded;
 
     /**
      * Creates the controller; JavaFX calls this when loading the FXML.
@@ -28,6 +41,7 @@ public class OpenRequestsController extends PageController {
         eyebrowLabel.setText("Resident requests ready for response");
         body.getChildren().addAll(message, list);
         refresh();
+        loadDistances();
     }
 
     /**
@@ -43,13 +57,15 @@ public class OpenRequestsController extends PageController {
      */
     private void draw() {
         list.getChildren().clear();
-        List<ReliefRequest> open = Pages.app().getOpenRequestsForVolunteers();
+        List<ReliefRequest> open = new ArrayList<>(Pages.app().getOpenRequestsForVolunteers());
+        open.sort(Comparator.comparing(request -> milesAway.getOrDefault(
+                request.getRequestId(), Double.MAX_VALUE)));
         VolunteerProfile me = Pages.user() == null ? null : Pages.user().getVolunteerProfile();
         boolean available = me != null && me.canClaimRequests();
         list.getChildren().add(RequestCards.summary(
                 open.isEmpty() ? "No resident requests available"
                         : open.size() + (open.size() == 1 ? " resident request available" : " resident requests available"),
-                "Only requests submitted by residents appear here",
+                distancesLoaded ? "Closest requests are shown first" : "Finding distances from your location...",
                 Pages.pill(available ? "● Available for assignments" : "Not available to claim", available ? "green" : "gold")));
         if (open.isEmpty()) {
             list.getChildren().add(RequestCards.empty("Nothing waiting right now",
@@ -57,6 +73,11 @@ public class OpenRequestsController extends PageController {
             return;
         }
         for (ReliefRequest request : open) {
+            Label distance = Pages.label(distanceText(request), "rh-value");
+            Button map = new Button("View route on map");
+            map.getStyleClass().add("rh-btn-secondary");
+            map.setOnAction(e -> openMap(request, map));
+
             Button claim = new Button("Claim request");
             claim.getStyleClass().add("rh-btn-primary");
             claim.setOnAction(e -> {
@@ -68,7 +89,58 @@ public class OpenRequestsController extends PageController {
                 }
                 refresh();
             });
-            list.getChildren().add(RequestCards.card(request, "Resident submitted", new javafx.scene.Node[0], claim));
+            list.getChildren().add(RequestCards.card(request, "Resident submitted",
+                    new javafx.scene.Node[] {distance}, map, claim));
         }
+    }
+
+    /** Loads straight-line distances without freezing the screen. */
+    private void loadDistances() {
+        Thread lookup = new Thread(() -> {
+            Address start = Address.fromString(Pages.user().getDepartureAddress());
+            if (start == null) start = Address.fromString("1400 Greene Street, Columbia, SC 29208");
+            try {
+                Coordinates from = MapTools.getInstance().getCoordinates(start);
+                for (ReliefRequest request : Pages.app().getOpenRequestsForVolunteers()) {
+                    Address destination = Address.fromString(request.getLocation());
+                    if (destination != null) {
+                        Coordinates to = MapTools.getInstance().getCoordinates(destination);
+                        milesAway.put(request.getRequestId(), distanceInMiles(from, to));
+                    }
+                }
+            } catch (Exception ignored) {
+                // The request list still works when the map service is unavailable.
+            }
+            distancesLoaded = true;
+            Platform.runLater(this::refresh);
+        });
+        lookup.setDaemon(true);
+        lookup.start();
+    }
+
+    /** Returns a short distance label for one request. */
+    private String distanceText(ReliefRequest request) {
+        Double miles = milesAway.get(request.getRequestId());
+        return miles == null ? "Distance unavailable" : String.format("About %.1f miles from you", miles);
+    }
+
+    /** Opens the route screen for a request. */
+    private void openMap(ReliefRequest request, Button button) {
+        try {
+            App.showRequestMap(request);
+        } catch (IOException | IllegalArgumentException exception) {
+            button.setText("Map unavailable");
+        }
+    }
+
+    /** Calculates the straight-line distance between two map points. */
+    private static double distanceInMiles(Coordinates first, Coordinates second) {
+        double latitude = Math.toRadians(second.getLatitude() - first.getLatitude());
+        double longitude = Math.toRadians(second.getLongitude() - first.getLongitude());
+        double a = Math.sin(latitude / 2) * Math.sin(latitude / 2)
+                + Math.cos(Math.toRadians(first.getLatitude()))
+                * Math.cos(Math.toRadians(second.getLatitude()))
+                * Math.sin(longitude / 2) * Math.sin(longitude / 2);
+        return 3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 }
