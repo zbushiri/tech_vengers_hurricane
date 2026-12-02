@@ -8,8 +8,8 @@
 .pg-pill-alert { -fx-background-color: #fae9e9; -fx-text-fill: #b83d42; }
 .pg-pill-blue { -fx-background-color: #e5f1fc; -fx-text-fill: #244b73; }
 .pg-pill-grey { -fx-background-color: #eeeeee; -fx-text-fill: #474747; }
-.pg-h2 { -fx-text-fill: #202124; -fx-font-size: 20px; -fx-font-weight: bold; }
-.pg-h3 { -fx-text-fill: #202124; -fx-font-size: 15px; -fx-font-weight: bold; }
+.pg-h2 { -fx-font-family: "Manrope"; -fx-text-fill: #202124; -fx-font-size: 20px; -fx-font-weight: bold; }
+.pg-h3 { -fx-font-family: "Manrope"; -fx-text-fill: #202124; -fx-font-size: 15px; -fx-font-weight: bold; }
 .pg-small { -fx-text-fill: #686868; -fx-font-size: 11px; }
 .pg-field-label { -fx-text-fill: #202124; -fx-font-weight: bold; }
 .pg-input { -fx-background-color: white; -fx-border-color: #bcbcbc; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 10 8 10; }

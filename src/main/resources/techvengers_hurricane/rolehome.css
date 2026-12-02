@@ -1,9 +1,8 @@
 /* Role-based home screen styles, red look from the Figma. @author nate sheffield */
-.rh-root { -fx-background-color: #f6f6f6; -fx-font-family: "Arial"; -fx-font-size: 13px; }
+.rh-root { -fx-background-color: #f6f6f6; -fx-font-size: 13px; }
 .rh-sidebar { -fx-background-color: #171717; -fx-padding: 20 14 20 14; }
-.rh-mark { -fx-min-width: 38; -fx-min-height: 38; -fx-border-color: #5b5b5b; -fx-border-radius: 8; }
-.rh-mark-text { -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; }
-.rh-brand { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+.rh-mark { -fx-min-width: 38; -fx-min-height: 38; -fx-max-width: 38; -fx-max-height: 38; -fx-background-color: #73000a; -fx-background-radius: 9; }
+.rh-brand { -fx-font-family: "Manrope"; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
 .rh-brand-sub { -fx-text-fill: #ffb1b7; -fx-font-size: 11px; }
 .rh-nav-label { -fx-text-fill: #9a9a9a; -fx-font-size: 10px; -fx-padding: 0 8 6 8; }
 .rh-nav { -fx-background-color: transparent; -fx-text-fill: #d7d7d7; -fx-alignment: center-left; -fx-padding: 10 12 10 12; -fx-background-radius: 8; -fx-cursor: hand; }
@@ -19,11 +18,11 @@
 .rh-side-email { -fx-text-fill: #bdbdbd; -fx-font-size: 10.5px; }
 .rh-header { -fx-background-color: white; -fx-border-color: transparent transparent #dedede transparent; -fx-padding: 14 26 14 26; }
 .rh-eyebrow { -fx-text-fill: #666666; -fx-font-size: 11px; }
-.rh-title { -fx-text-fill: #202124; -fx-font-size: 20px; -fx-font-weight: bold; }
+.rh-title { -fx-font-family: "Manrope"; -fx-text-fill: #202124; -fx-font-size: 20px; -fx-font-weight: bold; }
 .rh-content { -fx-padding: 22 26 22 26; }
 .rh-card { -fx-background-color: white; -fx-border-color: #dedede; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 18 20 18 20; }
 .rh-kicker { -fx-text-fill: #666666; -fx-font-size: 10.5px; -fx-font-weight: bold; }
-.rh-card-title { -fx-text-fill: #202124; -fx-font-size: 17px; -fx-font-weight: bold; -fx-padding: 2 0 8 0; }
+.rh-card-title { -fx-font-family: "Manrope"; -fx-text-fill: #202124; -fx-font-size: 17px; -fx-font-weight: bold; -fx-padding: 2 0 8 0; }
 .rh-muted { -fx-text-fill: #666666; }
 .rh-value { -fx-text-fill: #202124; -fx-font-weight: bold; }
 .rh-note { -fx-background-color: #f6f6f6; -fx-border-color: transparent transparent transparent #73000a; -fx-border-width: 0 0 0 3; -fx-padding: 10 12 10 12; -fx-text-fill: #202124; }
