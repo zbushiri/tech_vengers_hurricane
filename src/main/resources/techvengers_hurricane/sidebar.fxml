@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- Shared sidebar for every page after login. @author nate sheffield -->
-<VBox prefWidth="230.0" spacing="8.0"
+<VBox prefWidth="248.0" minWidth="248.0" spacing="4.0" styleClass="rh-sidebar"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="controllers.SidebarController">
     <HBox alignment="CENTER_LEFT" spacing="10.0">

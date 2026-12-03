@@ -10,7 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- My assignments page. @author nate sheffield -->
-<StackPane fx:id="root" prefHeight="600.0" prefWidth="960.0"
+<StackPane fx:id="root" prefHeight="760.0" prefWidth="1200.0" stylesheets="@myassignments.css"
            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="controllers.MyAssignmentsController">
     <BorderPane styleClass="rh-root">
