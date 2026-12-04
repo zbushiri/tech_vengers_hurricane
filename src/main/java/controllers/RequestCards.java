@@ -64,7 +64,7 @@ final class RequestCards {
             review.setManaged(show);
             toggle.setText(show ? "Hide details" : "Review request");
         });
-        HBox buttons = new HBox(10, toggle);
+        javafx.scene.layout.FlowPane buttons = new javafx.scene.layout.FlowPane(10, 10, toggle);
         buttons.getChildren().addAll(actions);
 
         VBox card = Pages.card(label, Pages.label(Pages.typeName(request.getType()), "pg-h2"),

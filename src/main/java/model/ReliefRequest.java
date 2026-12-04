@@ -182,14 +182,22 @@ public class ReliefRequest {
     }
 
     /**
-     * Completes an assignment only for a coordinator or the destination's manager.
-     * A shelter-bound household must be checked in before completion.
-     * @param manager user requesting completion; volunteers alone are denied
-     * @return true if an authorized manager completed the active request
+     * Identifies requests that transport a household to a shelter.
+     * @return true for transportation and shelter requests
+     */
+    public boolean requiresShelterCheckIn() {
+        return type == RequestType.TRANSPORTATION || type == RequestType.SHELTER;
+    }
+
+    /**
+     * Completes an active request, requiring admission for shelter-bound trips.
+     * @param volunteer volunteer confirming completion
+     * @return true if completion is permitted
      */
     public boolean completeRequest(User volunteer) {
         if (volunteer == null || !volunteer.hasRole(AccountRole.VOLUNTEER) || (status != RequestStatus.ASSIGNED && status != RequestStatus.IN_PROGRESS)) return false;
-        if (destinationShelterId != null) {
+        if (requiresShelterCheckIn()) {
+            if (destinationShelterId == null) return false;
             Shelter destination = ShelterList.getInstance().getShelters()
                     .stream()
                     .filter(shelter ->
@@ -279,12 +287,11 @@ public class ReliefRequest {
     /**
      * Marks an in-progress trip fulfilled by the volunteer assigned to it.
      * @param volunteer the volunteer finishing the trip
-     * @return true if the trip was in progress, assigned to this volunteer and had a shelter; false otherwise
+     * @return true if the assignment was in progress and any required admission exists
      */
     public boolean finishByVolunteer(VolunteerProfile volunteer) {
-        if (!isAssignedTo(volunteer) || status != RequestStatus.IN_PROGRESS || destinationShelterId == null) return false;
-        setStatus(RequestStatus.FULFILLED);
-        return true;
+        if (!isAssignedTo(volunteer) || status != RequestStatus.IN_PROGRESS) return false;
+        return completeRequest(volunteer);
     }
 
     /**

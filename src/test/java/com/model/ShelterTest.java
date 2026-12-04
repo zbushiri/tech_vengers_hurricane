@@ -23,11 +23,11 @@ public class ShelterTest {
         shelter.setPetCapacity(5);
 
         operator = new User("operator1", "pw");
-        operator.getRoles().add(AccountRole.SHELTER_OPERATOR);
+        operator.getRoles().add(AccountRole.VOLUNTEER);
         shelter.getShelterOperators().add(operator);
 
         coordinator = new User("coordinator1", "pw");
-        coordinator.getRoles().add(AccountRole.COORDINATOR);
+        coordinator.getRoles().add(AccountRole.VOLUNTEER);
 
         resident = new User("resident1", "pw");
         resident.getRoles().add(AccountRole.RESIDENT);
@@ -131,10 +131,10 @@ public class ShelterTest {
     }
 
     @Test
-    public void testUpdateStatus_OperatorNotOnList_ShouldReturnFalse() {
+    public void testUpdateStatus_VolunteerNotOnList_ShouldReturnTrue() {
         User otherOperator = new User("operator2", "pw");
-        otherOperator.getRoles().add(AccountRole.SHELTER_OPERATOR);
-        boolean expected = false;
+        otherOperator.getRoles().add(AccountRole.VOLUNTEER);
+        boolean expected = true;
         boolean actual = shelter.updateStatus(ShelterStatus.CLOSED, otherOperator);
         assertEquals(expected, actual);
     }

@@ -45,12 +45,11 @@ public class Shelter {
     }
 
     /**
-     * Changes the shelter's status. Only this shelter's operators or a
-     * coordinator may do this.
+     * Changes the shelter's status. Volunteers may do this.
      * 
      * @return true if the status was changed
      * @param status shelter operating status to store or compare
-     * @param requestedBy operator or coordinator requesting the change
+     * @param requestedBy volunteer requesting the change
      */
     public boolean updateStatus(ShelterStatus status, User requestedBy) {
         if (status == null || !canManage(requestedBy)) {
@@ -63,12 +62,11 @@ public class Shelter {
     }
 
     /**
-     * Adds an accommodation. Only this shelter's operators or a coordinator
-     * may do this.
+     * Adds an accommodation. Volunteers may do this.
      * 
      * @return true if the accommodation was added
      * @param accommodation shelter service to require or add
-     * @param requestedBy operator or coordinator requesting the change
+     * @param requestedBy volunteer requesting the change
      */
     public boolean addAccommodation(Accommodation accommodation, User requestedBy) {
         if (accommodation == null || !canManage(requestedBy)) {
@@ -127,20 +125,44 @@ public class Shelter {
     /**
      * Checks in a household once, enforcing destination, permissions and capacity.
      * @param request assigned household request
-     * @param manager this shelter's operator or a coordinator
+     * @param manager volunteer recording the admission
      * @return true if a new admission was recorded
      */
     public synchronized boolean checkIn(ReliefRequest request, User manager) {
-        if (!canManage(manager) || request == null || hasAdmission(request.getRequestId())
-                || !shelterId.equals(request.getDestinationShelterId())
-                || (request.getStatus() != RequestStatus.ASSIGNED && request.getStatus() != RequestStatus.IN_PROGRESS)
-                || request.getFamilyMembers().size() != request.getNumberOfPeopleNeeded()
-                || request.getPets().size() != request.getNumberOfAnimals()
-                || !canAccommodate(request)) return false;
+        if (!checkInProblem(request, manager).isEmpty()) return false;
         admissions.add(new ShelterAdmission(request.getRequestId(), request.getFamilyMembers(), request.getPets()));
         setOccupancy(occupancy + request.getNumberOfPeopleNeeded());
         setLastUpdated(LocalDateTime.now());
         return true;
+    }
+
+    /**
+     * Explains why a household cannot be admitted.
+     * @param request household request
+     * @param volunteer user recording the admission
+     * @return an error message, or an empty string when admission is allowed
+     */
+    public synchronized String checkInProblem(ReliefRequest request, User volunteer) {
+        if (!canManage(volunteer)) return "Only volunteers can check in households.";
+        if (request == null) return "This request could not be found.";
+        if (!request.requiresShelterCheckIn()) return "This assistance request does not need shelter check-in.";
+        if (hasAdmission(request.getRequestId())) return "This household is already checked in.";
+        if (!shelterId.equals(request.getDestinationShelterId())) return "Assign this shelter as the destination first.";
+        if (request.getStatus() != RequestStatus.ASSIGNED && request.getStatus() != RequestStatus.IN_PROGRESS)
+            return "Only an active assignment can be checked in.";
+        if (request.getNumberOfPeopleNeeded() <= 0
+                || request.getFamilyMembers().size() != request.getNumberOfPeopleNeeded())
+            return "Complete household details: enter each traveler and match the recorded people count.";
+        if (request.getPets().size() != request.getNumberOfAnimals())
+            return "Complete household details: enter each pet and match the recorded pet count.";
+        if (status != ShelterStatus.OPEN) return "This shelter is not open for check-in.";
+        if (capacity - occupancy < request.getNumberOfPeopleNeeded()) return "This shelter does not have enough beds for the household.";
+        if (!request.getMedicalNeeds().isBlank() && !accommodations.contains(Accommodation.MEDICAL_SUPPORT))
+            return "This shelter does not provide the required medical support.";
+        if (request.getNumberOfAnimals() > 0 && !accommodations.contains(Accommodation.PET_FRIENDLY))
+            return "This shelter does not allow pets.";
+        if (petCapacity - getPetOccupancy() < request.getNumberOfAnimals()) return "This shelter does not have enough pet spaces.";
+        return "";
     }
 
     /**
