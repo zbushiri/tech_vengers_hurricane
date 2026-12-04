@@ -45,6 +45,7 @@
                             <Label fx:id="messageLabel" wrapText="true" styleClass="rh-muted" />
                         </HBox>
                     </VBox>
+                    <VBox fx:id="volunteerReview" spacing="10.0" maxWidth="640.0" styleClass="rh-card" />
                 </VBox>
             </ScrollPane>
         </VBox>

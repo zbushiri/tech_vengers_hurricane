@@ -329,15 +329,38 @@ public class HurricaneReliefApp {
     }
 
     /**
-     * Marks a volunteer's background check as verified so they can claim
-     * requests. Only a coordinator or shelter operator may do this.
-     * 
-     * @return false if the user may not verify or the volunteer was not found
-     * @param username account username, matched without regard to case
+     * Lists volunteers awaiting a background-check review.
+     * @return pending volunteers, or an empty list for residents and signed-out users
+     */
+    public List<User> getPendingVolunteers() {
+        if (!canVerifyVolunteers()) return List.of();
+        return userList.getUsers().stream().filter(user -> user.getVolunteerProfile() != null
+                && user.getVolunteerProfile().getBackgroundCheckStatus() == BackgroundCheckStatus.PENDING).toList();
+    }
+
+    /**
+     * Updates shelter status and services for a signed-in volunteer.
+     * @param shelter an existing shelter
+     * @param status selected operating status
+     * @param services selected accommodations
+     * @return true when the update was authorized and applied
+     */
+    public boolean updateShelter(Shelter shelter, ShelterStatus status, List<Accommodation> services) {
+        if (!getManagedShelters().contains(shelter) || status == null || services == null
+                || services.stream().anyMatch(java.util.Objects::isNull)) return false;
+        if (!shelter.updateStatus(status, currentUser)) return false;
+        shelter.setAccommodations(new ArrayList<>(services));
+        return true;
+    }
+
+    /**
+     * Records a completed background-check approval, as confirmed by a volunteer.
+     * @param username volunteer account to verify
+     * @return true when verification was applied
      */
     public boolean verifyVolunteer(String username) {
         if (currentUser == null || !canVerifyVolunteers()) {
-            System.out.println("Only coordinators and shelter operators can verify volunteers.");
+            System.out.println("Only volunteers can verify volunteers.");
             return false;
         }
         User user = userList.getUser(username);
@@ -354,26 +377,25 @@ public class HurricaneReliefApp {
 
     /**
      * Checks whether the current account may verify volunteer background checks.
-     * @return true if the current user is a coordinator or shelter operator
+     * @return true if the current user is a volunteer
      */
     public boolean canVerifyVolunteers() {
-        return currentUser != null && (currentUser.hasRole(AccountRole.COORDINATOR) || currentUser.hasRole(AccountRole.SHELTER_OPERATOR));
+        return currentUser != null && (currentUser.hasRole(AccountRole.VOLUNTEER));
     }
 
     /**
-     * Completes a request only for an authorized destination manager or coordinator after any required shelter check-in.
+     * Completes a request only for a volunteer after any required shelter check-in.
      * @param requestId unique identifier of the relief request
-     * @return true if the authorized user completed an active assignment; false if permission or check-in requirements were not met
+     * @return true if the authorized user completed an active assignment.
      */
     public boolean completeRequest(UUID requestId) {
-        if (currentUser == null || (!currentUser.hasRole(AccountRole.SHELTER_OPERATOR)
-                && !currentUser.hasRole(AccountRole.COORDINATOR))) {
-            System.out.println("Only a shelter manager or coordinator can complete relief requests, after check-in.");
+        if (currentUser == null || (!currentUser.hasRole(AccountRole.VOLUNTEER))) {
+            System.out.println("Only volunteers can complete requests.");
             return false;
         }
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
         if (request == null || !request.completeRequest(currentUser)) {
-            System.out.println("Only the destination shelter's manager may complete a checked-in assignment (or a coordinator).");
+            System.out.println(" The request must be active and any shelter check-in completed.");
             return false;
         }
         System.out.println("Request Complete (saved status: " + request.getStatus() + ").");
@@ -546,11 +568,36 @@ public class HurricaneReliefApp {
     public boolean selectShelter(UUID requestId, Shelter shelter) {
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
         if (request == null || currentUser == null || shelter == null || !shelterList.getShelters().contains(shelter)
-                || request.getAssignedVolunteer() == null
+                || !request.requiresShelterCheckIn() || request.getAssignedVolunteer() == null
                 || !request.getAssignedVolunteer().getUserId().equals(currentUser.getUserId())
                 || !request.isOpen() || !shelter.canAccommodate(request)) return false;
         if (shelterList.getShelters().stream().anyMatch(s -> s.hasAdmission(requestId))) return false;
         request.setDestinationShelterId(shelter.getShelterId());
+        return true;
+    }
+
+    /**
+     * Completes missing traveler details on the signed-in volunteer's assignment.
+     * Counts must match the existing request; saved admissions cannot be edited.
+     * @param requestId assigned request
+     * @param people named travelers
+     * @param pets accompanying pets
+     * @return true when the details were accepted
+     */
+    public boolean updateTravelingHousehold(UUID requestId, List<Person> people, List<Pet> pets) {
+        ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
+        if (currentUser == null || request == null || !request.requiresShelterCheckIn()
+                || !request.isOpen() || request.getAssignedVolunteer() == null
+                || !request.getAssignedVolunteer().getUserId().equals(currentUser.getUserId())
+                || people == null || pets == null || people.isEmpty()
+                || people.size() != request.getNumberOfPeopleNeeded()
+                || pets.size() != request.getNumberOfAnimals()
+                || people.stream().anyMatch(p -> p == null || p.getFirstName() == null || p.getFirstName().isBlank()
+                        || p.getLastName() == null || p.getLastName().isBlank() || p.getAge() < 0 || p.getAge() > 120)
+                || pets.stream().anyMatch(java.util.Objects::isNull)
+                || shelterList.getShelters().stream().anyMatch(s -> s.hasAdmission(requestId))) return false;
+        request.setFamilyMembers(people);
+        request.setPets(pets);
         return true;
     }
 
@@ -577,19 +624,21 @@ public class HurricaneReliefApp {
 
     /**
      * Returns the managed shelters.
-     * @return shelters managed by the current user, or all shelters for a coordinator
+     * @return the shelters available for volunteer management
      */
     public List<Shelter> getManagedShelters() {
-        if (currentUser == null) return List.of();
-        return shelterList.getShelters().stream().filter(s -> currentUser.hasRole(AccountRole.COORDINATOR)
-                || (currentUser.hasRole(AccountRole.SHELTER_OPERATOR) && s.isShelterOperator(currentUser))).toList();
+        if (currentUser == null || !currentUser.hasRole(AccountRole.VOLUNTEER)) {
+            return List.of();
+        }
+
+        return List.copyOf(shelterList.getShelters());
     }
 
     /**
      * Checks an assigned household into a shelter managed by the signed-in user.
      * @param requestId household request
      * @param shelter destination shelter
-     * @return whether the authorized manager checked the household in
+     * @return whether the volunteer checked the household in
      */
     public boolean checkIn(UUID requestId, Shelter shelter) {
         return shelter != null && getManagedShelters().contains(shelter)

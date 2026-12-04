@@ -112,22 +112,24 @@ public class ScenarioWorkflowTest {
         assertThrows(IOException.class, () -> offline.findShelter(r));
     }
 
-    @Test public void volunteerCannotCompleteThroughFacadeOrModel() throws IOException {
+    @Test public void volunteerCannotCompleteBeforeCheckInThroughFacadeOrModel() throws IOException {
         ReliefRequest r = createHousehold(); assign(r);
         assertFalse(app.completeRequest(r.getRequestId())); assertFalse(r.completeRequest(app.getCurrentUser()));
         assertEquals(RequestStatus.ASSIGNED, r.getStatus()); assertEquals("rosadelgado", r.getAssignedVolunteer().getUsername());
     }
 
-    @Test public void managerCannotCompleteBeforeCheckInOrAtAnotherShelter() throws IOException {
+    @Test public void volunteerCannotCompleteBeforeCheckIn() throws IOException {
         ReliefRequest r = createHousehold(); Shelter shelter = assign(r); app.logout();
         assertTrue(app.login("felixgrant", "felix2026")); assertFalse(app.completeRequest(r.getRequestId()));
-        User other = new User("other-manager", "pw"); other.getRoles().add(AccountRole.SHELTER_OPERATOR);
-        assertFalse(shelter.checkIn(r, other)); assertFalse(r.completeRequest(other));
+        User other = new User("other-manager", "pw"); other.getRoles().add(AccountRole.VOLUNTEER);
+        assertFalse(r.completeRequest(other));
+        assertTrue(shelter.checkIn(r, other));
+        assertTrue(r.completeRequest(other));
     }
 
     @Test public void checkInAddsThreeHumansOnePetAndCannotBeRepeated() throws IOException {
         ReliefRequest r = createHousehold(); Shelter s = assign(r); int occupancy = s.getOccupancy();
-        assertFalse(app.checkIn(r.getRequestId(), s)); app.logout(); assertTrue(app.login("felixgrant", "felix2026"));
+        app.logout(); assertTrue(app.login("felixgrant", "felix2026"));
         assertTrue(app.checkIn(r.getRequestId(), s)); assertEquals(occupancy + 3, s.getOccupancy());
         assertEquals(3, s.getOccupants().size()); assertEquals(List.of(new Pet("Buddy", "dog")), s.getPets());
         assertFalse(app.checkIn(r.getRequestId(), s)); assertEquals(occupancy + 3, s.getOccupancy());

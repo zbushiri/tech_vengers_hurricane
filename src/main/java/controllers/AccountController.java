@@ -2,6 +2,8 @@ package controllers;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.Button;
+import javafx.scene.layout.VBox;
 import javafx.scene.control.TextField;
 import location.Address;
 import model.User;
@@ -10,6 +12,7 @@ import model.User;
  * Supplies existing account information to the editable account scene shell.
  */
 public class AccountController {
+    @FXML private VBox volunteerReview;
     @FXML private Label nameLabel;
     @FXML private TextField emailField;
     @FXML private TextField phoneField;
@@ -25,6 +28,38 @@ public class AccountController {
         emailField.setText(user.getEmail());
         phoneField.setText(user.getPhoneNumber());
         addressField.setText(user.getAddress());
+        loadVolunteerReviews();
+    }
+
+    private void loadVolunteerReviews() {
+        volunteerReview.getChildren().clear();
+        boolean allowed = Pages.app().canVerifyVolunteers();
+        volunteerReview.setVisible(allowed);
+        volunteerReview.setManaged(allowed);
+        if (!allowed) return;
+        volunteerReview.getChildren().add(new Label("Volunteer verification"));
+        volunteerReview.getChildren().add(new Label("Confirm a completed background check before marking a volunteer verified."));
+        for (User candidate : Pages.app().getPendingVolunteers()) {
+            Button verify = new Button("Confirm background check: " + candidate.getUsername());
+            verify.setOnAction(event -> {
+                javafx.scene.control.Alert confirm = new javafx.scene.control.Alert(
+                        javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                        "Confirm that the background check for " + candidate.getUsername() + " has been completed and approved.",
+                        javafx.scene.control.ButtonType.OK, javafx.scene.control.ButtonType.CANCEL);
+                if (confirm.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL)
+                        != javafx.scene.control.ButtonType.OK) return;
+                if (!Pages.app().verifyVolunteer(candidate.getUsername())) {
+                    messageLabel.setText("Could not verify this volunteer.");
+                } else if (!Pages.app().saveData()) {
+                    messageLabel.setText("Verification could not be saved. Retry saving before closing the app.");
+                } else {
+                    messageLabel.setText("Volunteer verification saved.");
+                    loadVolunteerReviews();
+                }
+            });
+            volunteerReview.getChildren().add(verify);
+        }
+        if (Pages.app().getPendingVolunteers().isEmpty()) volunteerReview.getChildren().add(new Label("No pending volunteers."));
     }
 
     /**

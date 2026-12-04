@@ -134,13 +134,13 @@ public class ScenarioUI {
         System.out.println("  Saved: " + tripSheet);
     }
 
-    /** Demonstrates that transporting the family does not grant completion permission.
+    /** Demonstrates that shelter check-in is required before completion.
      * @param request the Carter request
      * @throws IOException if saving or copying a JSON file fails
      */
     private void demonstrateVolunteerRestriction(ReliefRequest request) {
         System.out.println("\n5. Rosa attempts completion after transporting the family.");
-        System.out.println("Volunteer completion denied: " + !app.completeRequest(request.getRequestId()));
+        System.out.println("Completion before check-in denied: " + !app.completeRequest(request.getRequestId()));
         System.out.println("  Request status: " + request.getStatus());
         app.logout();
     }

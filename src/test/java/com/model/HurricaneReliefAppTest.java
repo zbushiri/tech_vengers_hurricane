@@ -54,7 +54,7 @@ public class HurricaneReliefAppTest {
         resident = new User("David", "Carter", "dcarter@example.com", "803-555-0142", HOME,
                 "dcarter", "carter2026", new ArrayList<>(List.of(AccountRole.RESIDENT)), HOME);
         pendingVolunteer = volunteer("macywest", "macy2026", BackgroundCheckStatus.PENDING);
-        User operator = user("felixgrant", "felix2026", AccountRole.SHELTER_OPERATOR);
+        User operator = user("felixgrant", "felix2026", AccountRole.VOLUNTEER);
 
         UserList users = UserList.getInstance();
         users.addUser(resident);
@@ -64,7 +64,7 @@ public class HurricaneReliefAppTest {
         users.addUser(pendingVolunteer);
         users.addUser(operator);
         // Seed a legacy account with its original short username.
-        users.getUsers().add(user("jkim", "kim2026", AccountRole.COORDINATOR));
+        users.getUsers().add(user("jkim", "kim2026", AccountRole.VOLUNTEER));
 
         lackawanna = new Shelter(UUID.randomUUID(), "Lackawanna Community Shelter",
                 "5200 Lackawanna Boulevard, North Charleston, SC 29405", 150, 90, ShelterStatus.OPEN,
@@ -579,7 +579,7 @@ public class HurricaneReliefAppTest {
     //verifyVolunteer and canVerifyVolunteers testing
 
     @Test
-    public void coordinatorCanVerifyVolunteer() {
+    public void volunteerCanVerifyVolunteer() {
         app.login("jkim", "kim2026");
         assertTrue(app.verifyVolunteer("macywest"));
     }
@@ -592,7 +592,7 @@ public class HurricaneReliefAppTest {
     }
 
     @Test
-    public void shelterOperatorCanVerifyVolunteer() {
+    public void secondVolunteerCanVerifyVolunteer() {
         app.login("felixgrant", "felix2026");
         assertTrue(app.verifyVolunteer("macywest"));
     }
@@ -628,8 +628,9 @@ public class HurricaneReliefAppTest {
     //completeRequest testing
 
     @Test
-    public void coordinatorCanCompleteAssignedRequest() {
+    public void volunteerCanCompleteAssignedRequest() {
         ReliefRequest request = claimedByRosa(householdRequest());
+        request.setType(RequestType.FOOD);
         app.logout();
         app.login("jkim", "kim2026");
         assertTrue(app.completeRequest(request.getRequestId()));
@@ -638,6 +639,7 @@ public class HurricaneReliefAppTest {
     @Test
     public void completedRequestIsFulfilled() {
         ReliefRequest request = claimedByRosa(householdRequest());
+        request.setType(RequestType.FOOD);
         app.logout();
         app.login("jkim", "kim2026");
         app.completeRequest(request.getRequestId());
@@ -645,7 +647,7 @@ public class HurricaneReliefAppTest {
     }
 
     @Test
-    public void operatorCanCompleteRequestAfterCheckIn() {
+    public void volunteerCanCompleteRequestAfterCheckIn() {
         ReliefRequest request = headingTo(lackawanna);
         app.login("felixgrant", "felix2026");
         app.checkIn(request.getRequestId(), lackawanna);
@@ -653,16 +655,17 @@ public class HurricaneReliefAppTest {
     }
 
     @Test
-    public void operatorCannotCompleteRequestBeforeCheckIn() {
+    public void volunteerCannotCompleteRequestBeforeCheckIn() {
         ReliefRequest request = headingTo(lackawanna);
         app.login("felixgrant", "felix2026");
         assertFalse(app.completeRequest(request.getRequestId()));
     }
 
     @Test
-    public void volunteerCannotCompleteRequest() {
+    public void volunteerCanCompleteRequestWithoutShelterDestination() {
         ReliefRequest request = claimedByRosa(householdRequest());
-        assertFalse(app.completeRequest(request.getRequestId()));
+        request.setType(RequestType.FOOD);
+        assertTrue(app.completeRequest(request.getRequestId()));
     }
 
     @Test
@@ -689,6 +692,7 @@ public class HurricaneReliefAppTest {
     @Test
     public void completedRequestLeavesVolunteersAssignments() {
         ReliefRequest request = claimedByRosa(householdRequest());
+        request.setType(RequestType.FOOD);
         app.logout();
         app.login("jkim", "kim2026");
         app.completeRequest(request.getRequestId());
@@ -931,15 +935,15 @@ public class HurricaneReliefAppTest {
     //getManagedShelters testing
 
     @Test
-    public void coordinatorManagesEveryShelter() {
+    public void anotherVolunteerManagesEveryShelter() {
         app.login("jkim", "kim2026");
         assertEquals(2, app.getManagedShelters().size());
     }
 
     @Test
-    public void operatorManagesOnlyTheirOwnShelter() {
+    public void volunteerManagesEveryShelter() {
         app.login("felixgrant", "felix2026");
-        assertEquals(List.of(lackawanna), app.getManagedShelters());
+        assertEquals(2, app.getManagedShelters().size());
     }
 
     @Test
@@ -956,21 +960,21 @@ public class HurricaneReliefAppTest {
     //checkIn testing
 
     @Test
-    public void operatorCanCheckInAtTheirShelter() {
+    public void volunteerCanCheckInAtSelectedShelter() {
         ReliefRequest request = headingTo(lackawanna);
         app.login("felixgrant", "felix2026");
         assertTrue(app.checkIn(request.getRequestId(), lackawanna));
     }
 
     @Test
-    public void operatorCannotCheckInAtShelterTheyDoNotRun() {
+    public void volunteerCanCheckInAtAnyDestinationShelter() {
         ReliefRequest request = headingTo(dorchester);
         app.login("felixgrant", "felix2026");
-        assertFalse(app.checkIn(request.getRequestId(), dorchester));
+        assertTrue(app.checkIn(request.getRequestId(), dorchester));
     }
 
     @Test
-    public void coordinatorCanCheckInAtAnyShelter() {
+    public void anotherVolunteerCanCheckInAtAnyShelter() {
         ReliefRequest request = headingTo(dorchester);
         app.login("jkim", "kim2026");
         assertTrue(app.checkIn(request.getRequestId(), dorchester));
@@ -986,5 +990,114 @@ public class HurricaneReliefAppTest {
     @Test
     public void signedOutUserCannotCheckIn() {
         assertFalse(app.checkIn(headingTo(lackawanna).getRequestId(), lackawanna));
+    }
+
+    @Test public void assignedVolunteerMustCheckInBeforeFinishingTrip() {
+        ReliefRequest request = headingTo(lackawanna);
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+        assertTrue(app.startRequest(request.getRequestId()));
+        assertFalse(app.finishRequest(request.getRequestId()));
+        int previous = lackawanna.getOccupancy();
+        assertTrue(app.checkIn(request.getRequestId(), lackawanna));
+        assertEquals(previous + request.getNumberOfPeopleNeeded(), lackawanna.getOccupancy());
+        assertTrue(app.finishRequest(request.getRequestId()));
+        assertFalse(app.finishRequest(request.getRequestId()));
+        assertFalse(app.checkIn(request.getRequestId(), lackawanna));
+    }
+
+    @Test public void volunteerCanUpdateShelterButResidentCannot() {
+        app.login("rosadelgado", "rosa2026");
+        assertTrue(app.updateShelter(lackawanna, ShelterStatus.CLOSED, List.of(Accommodation.PET_FRIENDLY)));
+        assertEquals(ShelterStatus.CLOSED, lackawanna.getStatus());
+        assertEquals(List.of(Accommodation.PET_FRIENDLY), lackawanna.getAccommodations());
+        app.logout(); app.login("dcarter", "carter2026");
+        assertFalse(app.updateShelter(lackawanna, ShelterStatus.OPEN, List.of()));
+        assertEquals(ShelterStatus.CLOSED, lackawanna.getStatus());
+    }
+
+    @Test public void pendingVolunteerReviewIsAvailableToVolunteersOnly() {
+        app.login("rosadelgado", "rosa2026");
+        assertTrue(app.getPendingVolunteers().contains(pendingVolunteer));
+        assertTrue(app.verifyVolunteer("macywest"));
+        assertFalse(app.getPendingVolunteers().contains(pendingVolunteer));
+        app.logout(); app.login("dcarter", "carter2026");
+        assertTrue(app.getPendingVolunteers().isEmpty());
+        assertFalse(app.verifyVolunteer("macywest"));
+    }
+
+    @Test public void deliveryAssistanceCompletesWithoutShelterOrHouseholdNames() {
+        for (RequestType type : List.of(RequestType.FOOD, RequestType.SUPPLIES, RequestType.OTHER)) {
+            ReliefRequest request = claimedByRosa(householdRequest());
+            request.setType(type);
+            request.setFamilyMembers(List.of());
+            // Old saved assistance requests may have an irrelevant shelter ID.
+            request.setDestinationShelterId(UUID.randomUUID());
+            int occupancy = lackawanna.getOccupancy();
+            assertTrue(app.startRequest(request.getRequestId()));
+            assertTrue(app.finishRequest(request.getRequestId()));
+            assertEquals(RequestStatus.FULFILLED, request.getStatus());
+            assertEquals(occupancy, lackawanna.getOccupancy());
+        }
+    }
+
+    @Test public void transportationCannotCompleteWithoutDestination() {
+        ReliefRequest request = claimedByRosa(householdRequest());
+        assertTrue(app.startRequest(request.getRequestId()));
+        assertFalse(app.finishRequest(request.getRequestId()));
+        assertFalse(app.completeRequest(request.getRequestId()));
+        assertEquals(RequestStatus.IN_PROGRESS, request.getStatus());
+    }
+
+    @Test public void legacyHouseholdCanBeCompletedByAssignedVolunteerThenCheckedIn() {
+        ReliefRequest request = headingTo(lackawanna);
+        request.setFamilyMembers(List.of());
+        app.login("rosadelgado", "rosa2026");
+        int previous = lackawanna.getOccupancy();
+        assertFalse(app.checkIn(request.getRequestId(), lackawanna));
+        assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("household details"));
+        assertEquals(previous, lackawanna.getOccupancy());
+        assertFalse(app.updateTravelingHousehold(request.getRequestId(), family(1), List.of()));
+        assertTrue(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of()));
+        assertTrue(app.startRequest(request.getRequestId()));
+        assertTrue(app.checkIn(request.getRequestId(), lackawanna));
+        assertFalse(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of()));
+        assertTrue(app.finishRequest(request.getRequestId()));
+        assertEquals(previous + 2, lackawanna.getOccupancy());
+        assertTrue(app.saveData());
+        clearSharedLists();
+        app.loadData();
+        Shelter restored = ShelterList.getInstance().getShelters().stream()
+                .filter(item -> item.getShelterId().equals(lackawanna.getShelterId())).findFirst().orElseThrow();
+        assertTrue(restored.hasAdmission(request.getRequestId()));
+        assertEquals(previous + 2, restored.getOccupancy());
+    }
+
+    @Test public void anotherVolunteerCannotChangeTravelersOnAnAssignment() {
+        ReliefRequest request = headingTo(lackawanna);
+        request.setFamilyMembers(List.of());
+        app.login("tnguyen", "nguyen2026");
+        assertFalse(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of()));
+        assertTrue(request.getFamilyMembers().isEmpty());
+    }
+
+    @Test public void missingPetDetailsAndCapacityFailuresHaveSpecificMessages() {
+        ReliefRequest request = claimedByRosa(householdRequest("", List.of(new Pet("Buddy", "dog"))));
+        assertTrue(app.selectShelter(request.getRequestId(), lackawanna));
+        request.setPets(List.of());
+        request.setNumberOfAnimals(1);
+        assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("pet count"));
+        assertFalse(app.checkIn(request.getRequestId(), lackawanna));
+        assertTrue(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of(new Pet("Buddy", "dog"))));
+        lackawanna.setOccupancy(lackawanna.getCapacity() - 1);
+        assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("beds"));
+        assertFalse(app.checkIn(request.getRequestId(), lackawanna));
+    }
+
+    @Test public void nonTransportRequestCannotBeCheckedIntoShelter() {
+        ReliefRequest request = headingTo(lackawanna);
+        request.setType(RequestType.SUPPLIES);
+        app.login("rosadelgado", "rosa2026");
+        assertFalse(app.checkIn(request.getRequestId(), lackawanna));
+        assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("does not need"));
     }
 }

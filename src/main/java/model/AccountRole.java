@@ -13,12 +13,4 @@ public enum AccountRole {
      * Volunteer who can claim eligible requests and transport households.
      */
     VOLUNTEER,
-    /**
-     * Shelter manager who can check in households and complete eligible requests.
-     */
-    SHELTER_OPERATOR,
-    /**
-     * Coordinator with oversight of volunteer verification and relief operations.
-     */
-    COORDINATOR
 }

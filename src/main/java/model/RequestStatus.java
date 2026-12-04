@@ -14,7 +14,7 @@ public enum RequestStatus {
      */
     IN_PROGRESS,
     /**
-     * Completed by an authorized manager or coordinator.
+     * Completed by a volunteer.
      */
     FULFILLED,
     /**

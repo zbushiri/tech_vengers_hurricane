@@ -6,6 +6,11 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import java.util.ArrayList;
+import java.util.List;
+import model.ShelterStatus;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.GridPane;
@@ -137,6 +142,38 @@ public class ShelterDetailsController extends PageController {
         grid.add(route, 0, 1, 2, 1);
         grid.add(servicesCard, 0, 2, 2, 1);
         body.getChildren().add(grid);
+        if (Pages.isVolunteer()) {
+            ComboBox<ShelterStatus> status = new ComboBox<>();
+            status.getItems().setAll(ShelterStatus.values());
+            status.setValue(shelter.getStatus());
+            List<CheckBox> choices = new ArrayList<>();
+            VBox controls = new VBox(10, Pages.label("Volunteer shelter updates", "pg-h3"),
+                    Pages.label("Shelter status", "rh-value"), status);
+            for (Accommodation accommodation : Accommodation.values()) {
+                CheckBox option = new CheckBox(accommodation.name().replace('_', ' '));
+                option.setSelected(shelter.getAccommodations().contains(accommodation));
+                choices.add(option);
+                controls.getChildren().add(option);
+            }
+            Label result = Pages.label("", "pg-small");
+            Button save = new Button("Save shelter updates");
+            save.getStyleClass().add("rh-btn-primary");
+            save.setOnAction(event -> {
+                List<Accommodation> selected = new ArrayList<>();
+                for (int i = 0; i < choices.size(); i++) {
+                    if (choices.get(i).isSelected()) selected.add(Accommodation.values()[i]);
+                }
+                if (!Pages.app().updateShelter(shelter, status.getValue(), selected)) {
+                    result.setText("Shelter updates were rejected.");
+                } else if (!Pages.app().saveData()) {
+                    result.setText("Updates could not be saved. Retry before closing the app.");
+                } else {
+                    Pages.go("shelterdetails");
+                }
+            });
+            controls.getChildren().addAll(save, result);
+            body.getChildren().add(Pages.card(controls));
+        }
     }
 
     /**
