@@ -3,6 +3,8 @@ package controllers;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -10,7 +12,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import model.Accommodation;
 import model.Shelter;
@@ -18,7 +19,7 @@ import model.User;
 import techvengers_hurricane.App;
 
 /**
- * Full details for one shelter: availability, route, services and what to bring.
+ * Full details for one shelter: availability, a live route map with travel options, services and what to bring.
  * @author nate sheffield
  */
 public class ShelterDetailsController extends PageController {
@@ -68,24 +69,38 @@ public class ShelterDetailsController extends PageController {
         });
         VBox overview = Pages.card(heading, Pages.label(shelter.getAddress(), "rh-muted"), availability, directions, copied);
 
-        Button showRoute = new Button("Show route on map");
-        showRoute.getStyleClass().add("rh-btn-primary");
-        showRoute.setOnAction(e -> {
+        Button fullMap = new Button("Open full map");
+        fullMap.getStyleClass().add("rh-btn-secondary");
+        fullMap.setOnAction(e -> {
             try {
                 App.showRouteMap(shelter);
             } catch (IOException ex) {
                 copied.setText("Could not open the map.");
             }
         });
-        StackPane map = new StackPane(showRoute);
-        map.getStyleClass().add("pg-map");
         User user = Pages.user();
-        VBox points = new VBox(10,
+        Region routeGap = new Region();
+        HBox.setHgrow(routeGap, Priority.ALWAYS);
+        HBox routeHeader = new HBox(24,
                 new VBox(2, Pages.label("Your location", "pg-small"),
                         Pages.label(user == null ? "" : user.getDepartureAddress(), "rh-value")),
-                new VBox(2, Pages.label("Destination", "pg-small"), Pages.label(shelter.getName(), "rh-value")));
-        points.setStyle("-fx-padding: 14 18 14 18;");
-        VBox route = new VBox(map, points);
+                new VBox(2, Pages.label("Destination", "pg-small"), Pages.label(shelter.getName(), "rh-value")),
+                routeGap, fullMap);
+        routeHeader.setAlignment(Pos.CENTER_LEFT);
+        routeHeader.setStyle("-fx-padding: 14 18 14 18;");
+
+        Node mapView;
+        try {
+            Parent embedded = App.createShelterRouteMap(shelter);
+            if (embedded instanceof Region region) {
+                region.setPrefSize(Region.USE_COMPUTED_SIZE, 380);
+                region.setMinHeight(380);
+            }
+            mapView = embedded;
+        } catch (IOException ex) {
+            mapView = Pages.label("The map could not load. Use Open full map instead.", "rh-muted");
+        }
+        VBox route = new VBox(routeHeader, mapView);
         route.getStyleClass().add("rh-card");
         route.setStyle("-fx-padding: 0;");
 
@@ -118,9 +133,9 @@ public class ShelterDetailsController extends PageController {
         narrow.setPercentWidth(42);
         grid.getColumnConstraints().addAll(wide, narrow);
         grid.add(overview, 0, 0);
-        grid.add(route, 1, 0);
-        grid.add(servicesCard, 0, 1);
-        grid.add(new VBox(12, requirements, warning), 1, 1);
+        grid.add(new VBox(12, requirements, warning), 1, 0);
+        grid.add(route, 0, 1, 2, 1);
+        grid.add(servicesCard, 0, 2, 2, 1);
         body.getChildren().add(grid);
     }
 

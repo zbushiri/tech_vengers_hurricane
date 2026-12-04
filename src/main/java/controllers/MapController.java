@@ -6,6 +6,7 @@ import javafx.animation.PauseTransition;
 import javafx.concurrent.Task;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label; // CHANGE: for the status label
 import javafx.scene.web.WebView;
@@ -29,6 +30,8 @@ public class MapController {
     private Label routeDetailsLabel;
     @FXML
     private ComboBox<String> travelModeCombo;
+    @FXML
+    private Button backButton;
     private MapLocation[] locationsToShow;
     private ArrayList<Coordinates> routePointsToShow;
     private String backScene;
@@ -46,6 +49,14 @@ public class MapController {
      */
     public void setBackScene(String backScene) {
         this.backScene = backScene;
+    }
+
+    /**
+     * Hides the Back button when the map is shown inside another page.
+     */
+    public void hideBackButton() {
+        backButton.setVisible(false);
+        backButton.setManaged(false);
     }
 
     /**
