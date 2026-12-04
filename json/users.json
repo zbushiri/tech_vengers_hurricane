@@ -6,7 +6,7 @@
     "verificationStatus": "verified",
     "roles": [
       "resident",
-      "shelter_operator"
+      "volunteer"
     ],
     "associatedPeople": [
       {
@@ -192,7 +192,7 @@
     "address": "361 Pisgah Church Road, Columbia, SC 29203",
     "verificationStatus": "verified",
     "roles": [
-      "shelter_operator"
+      "volunteer"
     ],
     "associatedPeople": [],
     "userId": "b5dd9f25-3806-41ff-ade3-28b20f22f564",
@@ -276,7 +276,7 @@
     "address": "",
     "verificationStatus": "verified",
     "roles": [
-      "coordinator"
+      "volunteer"
     ],
     "associatedPeople": [],
     "userId": "3a66142b-486e-43e5-b452-0111e658ec22",

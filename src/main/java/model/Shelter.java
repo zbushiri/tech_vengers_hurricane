@@ -121,8 +121,7 @@ public class Shelter {
      * @return true if the user can manage the shelter
      */
     private boolean canManage(User user) {
-        return user != null && ((user.hasRole(AccountRole.SHELTER_OPERATOR) && isShelterOperator(user))
-                || user.hasRole(AccountRole.COORDINATOR));
+        return user != null && (user.hasRole(AccountRole.VOLUNTEER));
     }
 
     /**

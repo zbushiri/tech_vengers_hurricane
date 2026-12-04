@@ -187,15 +187,19 @@ public class ReliefRequest {
      * @param manager user requesting completion; volunteers alone are denied
      * @return true if an authorized manager completed the active request
      */
-    public boolean completeRequest(User manager) {
-        if (manager == null || (status != RequestStatus.ASSIGNED && status != RequestStatus.IN_PROGRESS)) return false;
-        Shelter destination = ShelterList.getInstance().getShelters().stream()
-                .filter(shelter -> shelter.getShelterId().equals(destinationShelterId)).findFirst().orElse(null);
-        if (destinationShelterId != null && (destination == null || !destination.hasAdmission(requestId))) return false;
-        boolean coordinator = manager.hasRole(AccountRole.COORDINATOR);
-        boolean operator = destination != null && manager.hasRole(AccountRole.SHELTER_OPERATOR)
-                && destination.isShelterOperator(manager);
-        if (!coordinator && !operator) return false;
+    public boolean completeRequest(User volunteer) {
+        if (volunteer == null || !volunteer.hasRole(AccountRole.VOLUNTEER) || (status != RequestStatus.ASSIGNED && status != RequestStatus.IN_PROGRESS)) return false;
+        if (destinationShelterId != null) {
+            Shelter destination = ShelterList.getInstance().getShelters()
+                    .stream()
+                    .filter(shelter ->
+                            shelter.getShelterId().equals(destinationShelterId))
+                    .findFirst()
+                    .orElse(null);
+            if (destination == null || !destination.hasAdmission(requestId))
+                return false;
+        }
+
         setStatus(RequestStatus.FULFILLED);
         return true;
     }
