@@ -12,6 +12,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import model.ReliefRequest;
+import model.RequestStatus;
 import model.Shelter;
 
 /**
@@ -53,7 +54,7 @@ public class MyAssignmentsController extends PageController {
         List<ReliefRequest> mine = Pages.app().getMyAssignments();
         list.getChildren().add(RequestCards.summary(
                 mine.size() + (mine.size() == 1 ? " assignment in progress" : " assignments in progress"),
-                "Choose a shelter for each household you are helping",
+                "Choose a shelter, start the trip, then mark it complete",
                 Pages.pill("● On assignment", "green")));
         if (mine.isEmpty()) {
             Button open = new Button("Open requests");
@@ -92,13 +93,40 @@ public class MyAssignmentsController extends PageController {
                 refresh();
             });
 
+            Button progress;
+            if (request.getStatus() == RequestStatus.ASSIGNED) {
+                progress = new Button("Start trip");
+                progress.setOnAction(e -> {
+                    if (Pages.app().startRequest(request.getRequestId())) {
+                        Pages.save();
+                        RequestCards.say(message, "Trip started. Mark it complete when the household reaches the shelter.");
+                    } else {
+                        RequestCards.say(message, "This trip could not be started.");
+                    }
+                    refresh();
+                });
+            } else {
+                progress = new Button("Mark complete");
+                progress.setDisable(current == null);
+                progress.setOnAction(e -> {
+                    if (Pages.app().finishRequest(request.getRequestId())) {
+                        Pages.save();
+                        RequestCards.say(message, "Request marked complete. Thank you for helping!");
+                    } else {
+                        RequestCards.say(message, "Assign a shelter before marking this request complete.");
+                    }
+                    refresh();
+                });
+            }
+            progress.getStyleClass().add(current != null && !progress.isDisabled() ? "rh-btn-primary" : "rh-btn-secondary");
+
             VBox panel = new VBox(6, Pages.label("Assign this request to a shelter", "rh-value"), picker);
             if (current != null) panel.getChildren().add(RequestCards.fact("ASSIGNED SHELTER", current.getName()));
             if (choices.isEmpty()) panel.getChildren().add(Pages.label("No shelter has room for this household right now.", "pg-error-text"));
             panel.getStyleClass().add("pg-review");
             HBox status = new HBox(Pages.pill(Pages.statusName(request.getStatus()), Pages.statusTone(request.getStatus())));
             status.setAlignment(Pos.CENTER_LEFT);
-            list.getChildren().add(RequestCards.card(request, "Volunteer assigned", new Node[] {status, panel}, assign));
+            list.getChildren().add(RequestCards.card(request, "Volunteer assigned", new Node[] {status, panel}, assign, progress));
         }
     }
 }

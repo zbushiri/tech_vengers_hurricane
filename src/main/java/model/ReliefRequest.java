@@ -32,7 +32,6 @@ public class ReliefRequest {
     private java.util.List<Pet> pets = new java.util.ArrayList<>();
     private String medicalNeeds = "";
     private UUID destinationShelterId;
-
     /**
      * Creates a submitted relief request and calculates its initial priority.
      * @param type kind of relief assistance requested
@@ -273,6 +272,17 @@ public class ReliefRequest {
         setStatus(RequestStatus.IN_PROGRESS);
         return true;
     }
+    /**
+     * Marks an in-progress trip fulfilled by the volunteer assigned to it.
+     * @param volunteer the volunteer finishing the trip
+     * @return true if the trip was in progress, assigned to this volunteer and had a shelter; false otherwise
+     */
+    public boolean finishByVolunteer(VolunteerProfile volunteer) {
+        if (!isAssignedTo(volunteer) || status != RequestStatus.IN_PROGRESS || destinationShelterId == null) return false;
+        setStatus(RequestStatus.FULFILLED);
+        return true;
+    }
+
     /**
      * Checks if the request is assigned to the specified volunteer.
      * @param volunteer the volunteer to check

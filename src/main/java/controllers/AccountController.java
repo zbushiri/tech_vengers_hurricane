@@ -3,6 +3,7 @@ package controllers;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import location.Address;
 import model.User;
 
 /**
@@ -27,10 +28,36 @@ public class AccountController {
     }
 
     /**
-     * Leaves saving for the teammate who implements account editing.
+     * Checks the fields, updates the signed-in user and saves users.json.
      */
     @FXML
     private void save() {
-        messageLabel.setText("Account editing will be connected here.");
+        User user = Pages.user();
+        if (user == null) return;
+        String email = emailField.getText().trim();
+        String phone = phoneField.getText().trim();
+        String address = addressField.getText().trim();
+
+        if (!email.contains("@") || !email.contains(".")) {
+            messageLabel.setText("Enter a valid email address.");
+            return;
+        }
+        if (phone.isEmpty()) {
+            messageLabel.setText("Enter a phone number.");
+            return;
+        }
+        if (!address.isEmpty() && Address.fromString(address) == null) {
+            messageLabel.setText("Enter your address as Street, City, State ZIP.");
+            return;
+        }
+
+        user.setEmail(email);
+        user.setPhoneNumber(phone);
+        user.setAddress(address);
+        if (Pages.app().saveData()) {
+            messageLabel.setText("Your changes were saved.");
+        } else {
+            messageLabel.setText("Your changes could not be saved. Please try again.");
+        }
     }
 }

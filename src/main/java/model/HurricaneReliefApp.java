@@ -453,6 +453,17 @@ public class HurricaneReliefApp {
         System.out.println("Request is now in progress.");
         return true;
     }
+     
+    /**
+     * Lets the signed-in volunteer mark their in-progress trip as complete.
+     * @param requestId unique identifier of the relief request
+     * @return true if the request is now FULFILLED; false if it could not be finished
+     */
+    public boolean finishRequest(UUID requestId) {
+        if (currentUser == null) return false;
+        ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
+        return request != null && request.finishByVolunteer(currentUser.getVolunteerProfile());
+    }
 
     /**
      * Submits a named household with explicit medical needs and accompanying pets.
