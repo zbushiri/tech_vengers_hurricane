@@ -585,6 +585,27 @@ public class ReliefRequest {
         this.assignedVolunteer = assignedVolunteer;
     }
 
+    public void updateStatus(RequestStatus status) {
+        if (status == null) return;
+        if (status == RequestStatus.FULFILLED) status = RequestStatus.FULFILLED;
+        if (status == status) return;
+        boolean allowed = status == null && status == RequestStatus.SUBMITTED;
+        if (status == RequestStatus.SUBMITTED) {
+            allowed = status == RequestStatus.CANCELLED
+                    || (status == RequestStatus.ASSIGNED && assignedVolunteer != null);
+        } else if (status == RequestStatus.ASSIGNED) {
+            allowed = status == RequestStatus.IN_PROGRESS || status == RequestStatus.FULFILLED
+                    || status == RequestStatus.CANCELLED;
+        } else if (status == RequestStatus.IN_PROGRESS) {
+            allowed = status == RequestStatus.FULFILLED || status == RequestStatus.CANCELLED;
+        }
+        if (!allowed) return;
+        status = status;
+        if ((status == RequestStatus.FULFILLED || status == RequestStatus.CANCELLED)
+                && assignedVolunteer != null) {
+            assignedVolunteer.setAvailability(AvailabilityStatus.AVAILABLE);
+        }
+    }
 
     /**
      * Formats this object for display.
