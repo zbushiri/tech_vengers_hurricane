@@ -104,6 +104,21 @@ public class App extends Application {
     }
 
     /**
+     * Builds a small route map to one shelter that can sit inside another page.
+     * @param shelter the destination shelter
+     * @return the map with its travel options, without a Back button
+     * @throws IOException if map_view.fxml cannot be loaded
+     */
+    public static Parent createShelterRouteMap(Shelter shelter) throws IOException {
+        FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
+        Parent root = loader.load();
+        MapController controller = loader.getController();
+        controller.hideBackButton();
+        controller.showRouteOnMap(getRouteStart(), Address.fromString(shelter.getAddress()));
+        return root;
+    }
+
+    /**
      * Opens a route from the volunteer's location to a resident request.
      * @param request request the volunteer is reviewing
      * @throws IOException if the map screen cannot be loaded

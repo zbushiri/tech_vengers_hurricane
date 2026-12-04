@@ -1,7 +1,39 @@
 html, body, #map { width: 100%; height: 100%; margin: 0; }
+body { font-family: "DM Sans", "Segoe UI", Arial, sans-serif; background: #f6f6f6; }
 
+/* Zoom buttons */
+.leaflet-bar { border: 1px solid #dedbd8 !important; border-radius: 10px !important; overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important; }
+.leaflet-bar a { color: #1f1f1f !important; width: 34px !important; height: 34px !important; line-height: 34px !important; }
+.leaflet-bar a:hover { background: #f4e6e8 !important; color: #73000a !important; }
+
+/* Popups */
+.leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.leaflet-popup-content { margin: 14px 16px; font-size: 13px; color: #1f1f1f; line-height: 1.4; }
+.popup-title { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+.popup-sub { color: #5f5c5a; margin-bottom: 8px; }
 .route-option {
-    margin: 8px 4px 0 0;
-    padding: 5px 8px;
+    margin: 0 6px 0 0;
+    padding: 6px 12px;
     cursor: pointer;
+    border: 1px solid #73000a;
+    border-radius: 8px;
+    background: white;
+    color: #73000a;
+    font-weight: 700;
+    font-family: inherit;
 }
+.route-option:hover { background: #73000a; color: white; }
+
+/* Pins */
+.pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    border: 3px solid white; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
+.pin span { display: block; transform: rotate(45deg); color: white; font: 700 17px/24px Arial, sans-serif; text-align: center; }
+.pin-shelter { background: #73000a; }
+.pin-start { background: #171717; }
+.pin-usc { background: #5f5c5a; }
+
+.leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.8) !important; }
+
+/* Softer map colors so the garnet route and pins stand out */
+.leaflet-tile-pane { filter: saturate(0.55) brightness(1.04) contrast(0.95); }

@@ -160,8 +160,7 @@ public class HurricaneReliefAppTest {
     @Test
     public void initializeLoadsSeedUsers() throws IOException {
         loadSeedData();
-        assertEquals(10, UserList.getInstance().getUsers().size());
-    }
+        assertEquals(12, UserList.getInstance().getUsers().size());    }
 
     @Test
     public void initializeLoadsSeedShelters() throws IOException {

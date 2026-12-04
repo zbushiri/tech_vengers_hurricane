@@ -5,27 +5,31 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
-<BorderPane prefHeight="760.0" prefWidth="1200.0"
+<!-- Shelter map and route screen. -->
+<BorderPane prefHeight="760.0" prefWidth="1200.0" styleClass="rh-root" stylesheets="@map_view.css"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="controllers.MapController">
     <top>
-        <HBox spacing="12.0" alignment="CENTER_LEFT">
-            <padding><Insets top="12" right="15" bottom="12" left="15"/></padding>
-            <Button text="Back" onAction="#goBack"/>
-            <Label text="Gamecock Relief Map"/>
-            <Label fx:id="statusLabel" text="University of South Carolina"/>
-            <Label text="Travel by"/>
-            <ComboBox fx:id="travelModeCombo" onAction="#changeTravelMode" prefWidth="110"/>
+        <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="map-bar">
+            <Button fx:id="backButton" text="&#x2190; Back" onAction="#goBack" styleClass="rh-btn-secondary"/>
+            <VBox HBox.hgrow="ALWAYS" minWidth="0.0">
+                <Label text="Gamecock Relief Map" styleClass="map-title"/>
+                <Label fx:id="statusLabel" text="University of South Carolina" styleClass="rh-muted"/>
+            </VBox>
+            <Label text="Travel by" styleClass="field-label"/>
+            <ComboBox fx:id="travelModeCombo" onAction="#changeTravelMode" prefWidth="130"/>
         </HBox>
     </top>
     <center>
         <WebView fx:id="webView"/>
     </center>
     <bottom>
-        <HBox alignment="CENTER_LEFT">
-            <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
+        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="map-footer">
+            <Region styleClass="live-dot"/>
             <Label fx:id="routeDetailsLabel" text="Select a location to view a route" wrapText="true"/>
         </HBox>
     </bottom>
