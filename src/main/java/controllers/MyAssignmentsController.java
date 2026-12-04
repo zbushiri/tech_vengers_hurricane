@@ -92,8 +92,7 @@ public class MyAssignmentsController extends PageController {
             assign.setOnAction(e -> {
                 Shelter chosen = picker.getValue();
                 if (Pages.app().selectShelter(request.getRequestId(), chosen)) {
-                    Pages.save();
-                    RequestCards.say(message, "Request assigned to " + chosen.getName() + ".");
+                    if (Pages.save()) RequestCards.say(message, "Request assigned to " + chosen.getName() + ".");
                 } else {
                     RequestCards.say(message, chosen.getName() + " can't take this household. Choose another shelter.");
                 }
@@ -110,7 +109,7 @@ public class MyAssignmentsController extends PageController {
             checkIn.setDisable(current == null);
             checkIn.setOnAction(e -> {
                 if (current.hasAdmission(request.getRequestId()) || Pages.app().checkIn(request.getRequestId(), current)) {
-                    RequestCards.say(message, Pages.app().saveData()
+                    RequestCards.say(message, Pages.save()
                             ? "Household checked in. You can now complete the trip."
                             : "Check-in is in memory but could not be saved. Retry saving before closing the app.");
                 } else {
@@ -123,8 +122,11 @@ public class MyAssignmentsController extends PageController {
                 progress = new Button(shelterBound ? "Start trip" : "Start work");
                 progress.setOnAction(e -> {
                     if (Pages.app().startRequest(request.getRequestId())) {
-                        Pages.save();
-                        RequestCards.say(message, shelterBound ? "Trip started. Check in the household on arrival, then mark complete." : "Work started. Mark complete when the assistance is delivered.");
+                        if (Pages.save()) {
+                            RequestCards.say(message, shelterBound
+                                    ? "Trip started. Check in the household on arrival, then mark complete."
+                                    : "Work started. Mark complete when the assistance is delivered.");
+                        }
                     } else {
                         RequestCards.say(message, "This trip could not be started.");
                     }
@@ -135,7 +137,7 @@ public class MyAssignmentsController extends PageController {
                 progress.setDisable(shelterBound && (current == null || !current.hasAdmission(request.getRequestId())));
                 progress.setOnAction(e -> {
                     if (Pages.app().finishRequest(request.getRequestId())) {
-                        RequestCards.say(message, Pages.app().saveData()
+                        RequestCards.say(message, Pages.save()
                                 ? "Request marked complete. Thank you for helping!"
                                 : "Completion could not be saved. Keep the app open and retry saving.");
                     } else {
@@ -189,7 +191,7 @@ public class MyAssignmentsController extends PageController {
                         if (!Pages.app().updateTravelingHousehold(request.getRequestId(), names, animals)) {
                             problem.setText("Match the recorded traveler and pet counts. Checked-in households cannot be edited.");
                             event.consume();
-                        } else if (!Pages.app().saveData()) {
+                        } else if (!Pages.save()) {
                             problem.setText("Details could not be saved. Retry before closing the app.");
                             event.consume();
                         } else {

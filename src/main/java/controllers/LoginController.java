@@ -35,26 +35,20 @@ public class LoginController {
         String username = usernameField.getText().trim();
         String password = passwordField.getText();
 
-        // Simple demo shortcut: an empty form opens the resident test account.
-        if (username.isEmpty() && password.isEmpty()) {
-            App.getReliefApp().login("test123", "testing");
-            App.setRoot("rolehome");
-            return;
-        }
-
         if (username.isEmpty()) {
             errorLabel.setText("Please enter your username or email.");
             usernameField.requestFocus();
             return;
         }
 
-        if (password.isEmpty()) {
+        if (password.isBlank()) {
             errorLabel.setText("Please enter your password.");
             passwordField.requestFocus();
             return;
         }
 
         if (App.getReliefApp().login(username, password)) {
+            Pages.resetDistances();
             App.setRoot("rolehome");
         } else {
             errorLabel.setText("Incorrect username, email, or password.");

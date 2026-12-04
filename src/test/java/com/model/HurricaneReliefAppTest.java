@@ -1101,4 +1101,15 @@ public class HurricaneReliefAppTest {
         assertFalse(app.checkIn(request.getRequestId(), lackawanna));
         assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("does not need"));
     }
+
+    @Test public void profileUpdateRejectsDuplicateEmailAndAllowsOwnEmail() {
+        assertTrue(app.login("dcarter", "carter2026"));
+        String originalEmail = app.getCurrentUser().getEmail();
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.EMAIL_TAKEN,
+                app.updateProfile("EPARKER@example.com", "803-555-0142", HOME));
+        assertEquals(originalEmail, app.getCurrentUser().getEmail());
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.SAVED,
+                app.updateProfile(originalEmail, "803-555-0101", HOME));
+        assertEquals("803-555-0101", app.getCurrentUser().getPhoneNumber());
+    }
 }

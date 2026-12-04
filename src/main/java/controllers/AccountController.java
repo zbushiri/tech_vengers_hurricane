@@ -50,7 +50,7 @@ public class AccountController {
                         != javafx.scene.control.ButtonType.OK) return;
                 if (!Pages.app().verifyVolunteer(candidate.getUsername())) {
                     messageLabel.setText("Could not verify this volunteer.");
-                } else if (!Pages.app().saveData()) {
+                } else if (!Pages.save()) {
                     messageLabel.setText("Verification could not be saved. Retry saving before closing the app.");
                 } else {
                     messageLabel.setText("Volunteer verification saved.");
@@ -73,10 +73,6 @@ public class AccountController {
         String phone = phoneField.getText().trim();
         String address = addressField.getText().trim();
 
-        if (!email.contains("@") || !email.contains(".")) {
-            messageLabel.setText("Enter a valid email address.");
-            return;
-        }
         if (phone.isEmpty()) {
             messageLabel.setText("Enter a phone number.");
             return;
@@ -86,13 +82,17 @@ public class AccountController {
             return;
         }
 
-        user.setEmail(email);
-        user.setPhoneNumber(phone);
-        user.setAddress(address);
-        if (Pages.app().saveData()) {
-            messageLabel.setText("Your changes were saved.");
-        } else {
-            messageLabel.setText("Your changes could not be saved. Please try again.");
+        String previousAddress = user.getAddress();
+        switch (Pages.app().updateProfile(email, phone, address)) {
+            case INVALID_EMAIL -> messageLabel.setText("Enter a valid email address.");
+            case EMAIL_TAKEN -> messageLabel.setText("That email is already in use for sign-in.");
+            case SAVE_FAILED -> messageLabel.setText("Your changes could not be saved. Please try again.");
+            case SAVED -> {
+                if (!java.util.Objects.equals(previousAddress, user.getAddress())) {
+                    Pages.resetDistances();
+                }
+                messageLabel.setText("Your changes were saved.");
+            }
         }
     }
 }

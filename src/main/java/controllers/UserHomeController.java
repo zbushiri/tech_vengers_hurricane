@@ -51,6 +51,7 @@ public class UserHomeController {
     @FXML
     private void logout() throws IOException {
         App.getReliefApp().logout();
+        Pages.resetDistances();
         App.setRoot("home");
     }
 }

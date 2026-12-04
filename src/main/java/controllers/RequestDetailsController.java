@@ -143,9 +143,10 @@ public class RequestDetailsController extends PageController {
         overlay.getStyleClass().add("pg-overlay");
         keep.setOnAction(e -> root.getChildren().remove(overlay));
         cancel.setOnAction(e -> {
-            Pages.app().cancelRequest(request.getRequestId());
-            Pages.save();
-            Pages.go("myrequests");
+            if ((request.getStatus() == RequestStatus.CANCELLED
+                    || Pages.app().cancelRequest(request.getRequestId())) && Pages.save()) {
+                Pages.go("myrequests");
+            }
         });
         root.getChildren().add(overlay);
     }

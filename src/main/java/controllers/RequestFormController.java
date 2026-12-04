@@ -35,6 +35,7 @@ public class RequestFormController extends PageController {
     private VBox errorBanner;
     private Label errorBody, pickupError;
     private ReliefRequest editing;
+    private ReliefRequest pendingSave;
 
     /**
      * Creates the controller; JavaFX calls this when loading the FXML.
@@ -170,7 +171,7 @@ public class RequestFormController extends PageController {
         String description = happenedArea.getText().trim() + "\nPhone: " + phoneField.getText().trim();
         String medical = medicalField.getText().trim();
         medical = medical.equalsIgnoreCase("none") ? "" : medical;
-        ReliefRequest request = editing;
+        ReliefRequest request = pendingSave == null ? editing : pendingSave;
         if (request == null) {
             request = Pages.app().submitHouseholdRequest(typeBox.getValue(), description,
                     pickupField.getText().trim(), people, pets, medical);
@@ -187,7 +188,11 @@ public class RequestFormController extends PageController {
             request.setPets(pets);
             request.setMedicalNeeds(medical);
         }
-        Pages.save();
+        pendingSave = request;
+        if (!Pages.save()) {
+            showError("Your request could not be saved. Submit again to retry.");
+            return;
+        }
 
         Pages.selectedRequest = request;
         boolean wasEditing = editing != null;

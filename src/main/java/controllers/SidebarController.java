@@ -73,6 +73,7 @@ public class SidebarController {
      */
     private void logout() {
         Pages.app().logout();
+        Pages.resetDistances();
         Pages.current = "rolehome";
         Pages.selectedRequest = null;
         Pages.selectedShelter = null;

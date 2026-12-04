@@ -10,7 +10,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -45,8 +47,17 @@ public final class Pages {
     /** True when the request form should edit {@link #selectedRequest} instead of creating one. */
     static boolean editing;
 
-    private static final Map<UUID, Double> MILES = new ConcurrentHashMap<>();
-    private static volatile boolean loadingMiles;
+    private static Map<UUID, Double> miles = Map.of();
+    private static final List<Runnable> distanceCallbacks = new ArrayList<>();
+    private static boolean loadingMiles;
+    private static int distanceGeneration;
+
+    static void resetDistances() {
+        distanceGeneration++;
+        miles = Map.of();
+        loadingMiles = false;
+        distanceCallbacks.clear();
+    }
 
     private Pages() { }
 
@@ -82,9 +93,20 @@ public final class Pages {
     static boolean isVolunteer() { return user() != null && user().getVolunteerProfile() != null; }
 
     /**
-     * Saves all data, ignoring the result so a failed save does not stop the screen.
+     * Saves the current changes and offers a retry without repeating the action.
+     * @return true if the changes were saved
      */
-    static void save() { app().saveData(); }
+    static boolean save() {
+        ButtonType retry = new ButtonType("Retry save");
+        while (!app().saveData()) {
+            Alert alert = new Alert(Alert.AlertType.ERROR,
+                    "The app could not save your changes. They are still in this session.",
+                    retry, ButtonType.CLOSE);
+            alert.setHeaderText("Changes could not be saved");
+            if (alert.showAndWait().orElse(ButtonType.CLOSE) != retry) return false;
+        }
+        return true;
+    }
 
     /**
      * Makes a label with style classes.
@@ -320,7 +342,7 @@ public final class Pages {
      * @param shelter the shelter
      * @return miles, or null when not known yet
      */
-    static Double miles(Shelter shelter) { return MILES.get(shelter.getShelterId()); }
+    static Double miles(Shelter shelter) { return miles.get(shelter.getShelterId()); }
 
     /**
      * Distance text like "2.4 mi".
@@ -337,24 +359,35 @@ public final class Pages {
      * @param done runs on the UI thread when finished
      */
     static void loadDistances(Runnable done) {
-        if (!MILES.isEmpty() || loadingMiles || user() == null) return;
+        if (!miles.isEmpty() || user() == null) return;
+        distanceCallbacks.add(done);
+        if (loadingMiles) return;
         loadingMiles = true;
+        int generation = distanceGeneration;
         String from = user().getDepartureAddress();
+        List<Shelter> destinations = new ArrayList<>(shelters());
         Thread worker = new Thread(() -> {
+            Map<UUID, Double> results = new HashMap<>();
             Address start = Address.fromString(from);
-            for (Shelter shelter : new ArrayList<>(shelters())) {
+            for (Shelter shelter : destinations) {
                 try {
                     Address end = Address.fromString(shelter.getAddress());
                     if (start != null && end != null) {
                         double meters = MapTools.getInstance().route(start, end).distanceMeters();
-                        MILES.put(shelter.getShelterId(), meters / ShelterList.METERS_PER_MILE);
+                        results.put(shelter.getShelterId(), meters / ShelterList.METERS_PER_MILE);
                     }
                 } catch (IOException | RuntimeException e) {
                     // Leave this shelter without a distance.
                 }
             }
-            loadingMiles = false;
-            Platform.runLater(done);
+            Platform.runLater(() -> {
+                if (generation != distanceGeneration) return;
+                miles = Map.copyOf(results);
+                loadingMiles = false;
+                List<Runnable> callbacks = List.copyOf(distanceCallbacks);
+                distanceCallbacks.clear();
+                callbacks.forEach(Runnable::run);
+            });
         });
         worker.setDaemon(true);
         worker.start();

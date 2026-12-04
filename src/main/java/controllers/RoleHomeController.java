@@ -164,7 +164,7 @@ public class RoleHomeController {
             return;
         }
         if (openRequest != null && App.getReliefApp().claimRequest(openRequest.getRequestId())) {
-            App.getReliefApp().saveData();
+            Pages.save();
             int assigned = App.getReliefApp().getMyAssignments().size();
             sideNoteLabel.setText(assigned + " assignment(s) in progress\nClaimed requests will show here.");
             showOpenRequest();
@@ -204,6 +204,7 @@ public class RoleHomeController {
     @FXML
     private void logout() throws IOException {
         App.getReliefApp().logout();
+        Pages.resetDistances();
         App.setRoot("home");
     }
 

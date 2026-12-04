@@ -82,8 +82,9 @@ public class OpenRequestsController extends PageController {
             claim.getStyleClass().add("rh-btn-primary");
             claim.setOnAction(e -> {
                 if (Pages.app().claimRequest(request.getRequestId())) {
-                    Pages.save();
-                    RequestCards.say(message, "Request claimed. Find it in My assignments to choose a shelter.");
+                    if (Pages.save()) {
+                        RequestCards.say(message, "Request claimed. Find it in My assignments to choose a shelter.");
+                    }
                 } else {
                     RequestCards.say(message, "You must be available and have a verified background check to claim requests.");
                 }

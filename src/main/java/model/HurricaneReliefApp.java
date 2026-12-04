@@ -156,8 +156,35 @@ public class HurricaneReliefApp {
         return true;
     }
     /**
-     * The result of a registration attempt.
+     * The result of updating the signed-in account.
      */
+    public enum ProfileUpdateResult {
+        SAVED, INVALID_EMAIL, EMAIL_TAKEN, SAVE_FAILED
+    }
+
+    public ProfileUpdateResult updateProfile(String email, String phone, String address) {
+        User user = currentUser;
+        if (user == null) return ProfileUpdateResult.SAVE_FAILED;
+        if (!UserList.isValidEmail(email)) return ProfileUpdateResult.INVALID_EMAIL;
+        boolean emailTaken = userList.getUsers().stream()
+                .anyMatch(other -> other != user && (email.equalsIgnoreCase(other.getEmail())
+                        || email.equalsIgnoreCase(other.getUsername())));
+        if (emailTaken) return ProfileUpdateResult.EMAIL_TAKEN;
+
+        String previousEmail = user.getEmail();
+        String previousPhone = user.getPhoneNumber();
+        String previousAddress = user.getAddress();
+        user.setEmail(email);
+        user.setPhoneNumber(phone);
+        user.setAddress(address);
+        if (userList.save()) return ProfileUpdateResult.SAVED;
+        user.setEmail(previousEmail);
+        user.setPhoneNumber(previousPhone);
+        user.setAddress(previousAddress);
+        return ProfileUpdateResult.SAVE_FAILED;
+    }
+
+    /** Results of registering a new account. */
     public enum RegistrationResult {
         CREATED, INVALID_DETAILS, INVALID_EMAIL, USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
     }

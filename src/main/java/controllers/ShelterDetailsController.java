@@ -150,7 +150,7 @@ public class ShelterDetailsController extends PageController {
                 }
                 if (!Pages.app().updateShelter(shelter, status.getValue(), selected)) {
                     result.setText("Shelter updates were rejected.");
-                } else if (!Pages.app().saveData()) {
+                } else if (!Pages.save()) {
                     result.setText("Updates could not be saved. Retry before closing the app.");
                 } else {
                     Pages.go("shelterdetails");
