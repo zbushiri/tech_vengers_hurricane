@@ -1,0 +1,1754 @@
+diff --git a/src/main/java/controllers/OpenRequestsController.java b/src/main/java/controllers/OpenRequestsController.java
+index a7d233b..43a288f 100644
+--- a/src/main/java/controllers/OpenRequestsController.java
++++ b/src/main/java/controllers/OpenRequestsController.java
+@@ -20,10 +20,16 @@ import techvengers_hurricane.App;
+ 
+ /**
+  * Volunteer list of open resident requests that can be reviewed and claimed.
++ * A volunteer with an active assignment sees a red notice and cannot claim until it is complete.
+  * @author nate sheffield
+  */
+ public class OpenRequestsController extends PageController {
++    /** Red notice shown when the volunteer must finish an active assignment first. */
++    static final String ACTIVE_ASSIGNMENT_NOTICE =
++            "You can't claim a new request until you complete your active assignment. Finish it in My assignments first.";
++
+     private final VBox list = new VBox(18);
++    private final Label activeNotice = Pages.label(ACTIVE_ASSIGNMENT_NOTICE, "pg-claim-locked");
+     private final Label message = RequestCards.message();
+     private final Map<UUID, Double> milesAway = new HashMap<>();
+     private boolean distancesLoaded;
+@@ -39,7 +45,7 @@ public class OpenRequestsController extends PageController {
+     @Override
+     protected void build() {
+         eyebrowLabel.setText("Resident requests ready for response");
+-        body.getChildren().addAll(message, list);
++        body.getChildren().addAll(activeNotice, message, list);
+         refresh();
+         loadDistances();
+     }
+@@ -54,9 +60,13 @@ public class OpenRequestsController extends PageController {
+ 
+     /**
+      * Builds the summary and cards.
++     * Claim buttons are turned off while the volunteer has an active assignment.
+      */
+     private void draw() {
+         list.getChildren().clear();
++        boolean busy = Pages.app().hasActiveAssignment();
++        activeNotice.setVisible(busy);
++        activeNotice.setManaged(busy);
+         List<ReliefRequest> open = new ArrayList<>(Pages.app().getOpenRequestsForVolunteers());
+         open.sort(Comparator.comparing(request -> milesAway.getOrDefault(
+                 request.getRequestId(), Double.MAX_VALUE)));
+@@ -66,6 +76,7 @@ public class OpenRequestsController extends PageController {
+                 open.isEmpty() ? "No resident requests available"
+                         : open.size() + (open.size() == 1 ? " resident request available" : " resident requests available"),
+                 distancesLoaded ? "Closest requests are shown first" : "Finding distances from your location...",
++                busy ? Pages.pill("Active assignment in progress", "alert") :
+                 Pages.pill(available ? "● Available for assignments" : "Not available to claim", available ? "green" : "gold")));
+         if (open.isEmpty()) {
+             list.getChildren().add(RequestCards.empty("Nothing waiting right now",
+@@ -80,12 +91,13 @@ public class OpenRequestsController extends PageController {
+ 
+             Button claim = new Button("Claim request");
+             claim.getStyleClass().add("rh-btn-primary");
++            claim.setDisable(busy);
+             claim.setOnAction(e -> {
+                 if (Pages.app().claimRequest(request.getRequestId())) {
+                     if (Pages.save()) {
+                         RequestCards.say(message, "Request claimed. Find it in My assignments to choose a shelter.");
+                     }
+-                } else {
++                } else if (!Pages.app().hasActiveAssignment()) {
+                     RequestCards.say(message, "You must be available and have a verified background check to claim requests.");
+                 }
+                 refresh();
+diff --git a/src/main/java/controllers/PeopleTravelingBox.java b/src/main/java/controllers/PeopleTravelingBox.java
+new file mode 100644
+index 0000000..aaa0ff4
+--- /dev/null
++++ b/src/main/java/controllers/PeopleTravelingBox.java
+@@ -0,0 +1,277 @@
++package controllers;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import javafx.geometry.Pos;
++import javafx.scene.control.Button;
++import javafx.scene.control.Control;
++import javafx.scene.control.Label;
++import javafx.scene.control.TextField;
++import javafx.scene.layout.HBox;
++import javafx.scene.layout.Priority;
++import javafx.scene.layout.VBox;
++import model.Person;
++
++/**
++ * The "People traveling" part of the relief request form. Each person gets their own
++ * first name, last name and age boxes, with buttons to add more people or remove anyone.
++ * Blank or invalid boxes are outlined in red when the form is checked.
++ * @author nate sheffield
++ */
++public class PeopleTravelingBox extends VBox {
++    /** Message shown when any person box is left blank. */
++    static final String BLANK_MESSAGE = "Fill in or remove any blank boxes under People traveling before submitting.";
++    /** Message shown when an age is not a whole number from 0 to 120. */
++    static final String AGE_MESSAGE = "Enter each age as a whole number from 0 to 120.";
++
++    /** CSS class that outlines a box in red when it needs to change. */
++    private static final String ERROR_STYLE = "pg-input-error";
++
++    /** Width of each age box. */
++    private static final double AGE_WIDTH = 80;
++    /** Width kept for each Remove button so the headings line up. */
++    private static final double REMOVE_WIDTH = 90;
++
++    private final VBox rows = new VBox(8);
++    private final List<Row> people = new ArrayList<>();
++
++    /**
++     * Builds the column headings, the list of people and the Add person button.
++     * Starts with one empty person so there is always somewhere to type.
++     */
++    public PeopleTravelingBox() {
++        super(8);
++        Label first = Pages.label("First name", "pg-small");
++        Label last = Pages.label("Last name", "pg-small");
++        Label age = Pages.label("Age", "pg-small");
++        first.setMaxWidth(Double.MAX_VALUE);
++        last.setMaxWidth(Double.MAX_VALUE);
++        HBox.setHgrow(first, Priority.ALWAYS);
++        HBox.setHgrow(last, Priority.ALWAYS);
++        fixWidth(age, AGE_WIDTH);
++        Label spacer = new Label();
++        fixWidth(spacer, REMOVE_WIDTH);
++        HBox headings = new HBox(10, first, last, age, spacer);
++
++        Button add = new Button("+ Add person");
++        add.getStyleClass().add("rh-btn-secondary");
++        add.setOnAction(e -> addPerson("", "", "").first.requestFocus());
++
++        getChildren().addAll(headings, rows, add);
++        addPerson("", "", "");
++    }
++
++    /**
++     * Replaces the list with these people, used when editing a saved request.
++     * @param saved the people already on the request
++     */
++    public void setPeople(List<Person> saved) {
++        people.clear();
++        rows.getChildren().clear();
++        for (Person person : saved) {
++            addPerson(person.getFirstName(), person.getLastName(), String.valueOf(person.getAge()));
++        }
++        if (people.isEmpty()) addPerson("", "", "");
++    }
++
++    /**
++     * Fills in the first empty person with the logged-in user's name.
++     * @param firstName the user's first name
++     * @param lastName the user's last name
++     */
++    public void startWith(String firstName, String lastName) {
++        Row row = people.get(0);
++        if (row.first.getText().isBlank()) row.first.setText(firstName == null ? "" : firstName);
++        if (row.last.getText().isBlank()) row.last.setText(lastName == null ? "" : lastName);
++    }
++
++    /**
++     * Adds one person row with first name, last name and age boxes and a Remove button.
++     * @param firstName starting first name
++     * @param lastName starting last name
++     * @param age starting age text
++     * @return the new row
++     */
++    private Row addPerson(String firstName, String lastName, String age) {
++        Row row = new Row(firstName, lastName, age);
++        people.add(row);
++        rows.getChildren().add(row.box);
++        return row;
++    }
++
++    /**
++     * Removes one person from the list.
++     * @param row the row to remove
++     */
++    private void removePerson(Row row) {
++        people.remove(row);
++        rows.getChildren().remove(row.box);
++    }
++
++    /**
++     * Checks every box. Blank boxes, then bad ages, are outlined in red and the first one is focused.
++     * @return the message to show, or null when every box is filled in correctly
++     */
++    public String check() {
++        clearErrors();
++        List<TextField> blank = new ArrayList<>();
++        for (Row row : people) {
++            for (TextField field : row.fields()) {
++                if (field.getText().isBlank()) blank.add(field);
++            }
++        }
++        if (!blank.isEmpty()) {
++            blank.forEach(PeopleTravelingBox::markError);
++            blank.get(0).requestFocus();
++            return BLANK_MESSAGE;
++        }
++        List<TextField> badAges = new ArrayList<>();
++        for (Row row : people) {
++            if (row.ageValue() == null) badAges.add(row.age);
++        }
++        if (!badAges.isEmpty()) {
++            badAges.forEach(PeopleTravelingBox::markError);
++            badAges.get(0).requestFocus();
++            return AGE_MESSAGE;
++        }
++        return null;
++    }
++
++    /**
++     * Checks whether anyone is listed.
++     * @return true when every person has been removed
++     */
++    public boolean isEmpty() {
++        return people.isEmpty();
++    }
++
++    /**
++     * Builds the people for the request. Call {@link #check()} first.
++     * Special needs saved on an existing person are kept when the name still matches.
++     * @param existing the people already on the request, or an empty list
++     * @return the people traveling
++     */
++    public List<Person> toPeople(List<Person> existing) {
++        List<Person> result = new ArrayList<>();
++        for (Row row : people) {
++            String firstName = row.first.getText().trim();
++            String lastName = row.last.getText().trim();
++            ArrayList<String> needs = new ArrayList<>();
++            for (Person person : existing) {
++                if (same(person.getFirstName(), firstName) && same(person.getLastName(), lastName)) {
++                    needs.addAll(person.getSpecialNeeds());
++                    break;
++                }
++            }
++            result.add(new Person(firstName, lastName, row.ageValue(), needs));
++        }
++        return List.copyOf(result);
++    }
++
++    /**
++     * Removes the red outline from every box.
++     */
++    private void clearErrors() {
++        for (Row row : people) {
++            for (TextField field : row.fields()) field.getStyleClass().remove(ERROR_STYLE);
++        }
++    }
++
++    /**
++     * Outlines one box in red.
++     * @param field the box that needs to change
++     */
++    private static void markError(TextField field) {
++        if (!field.getStyleClass().contains(ERROR_STYLE)) field.getStyleClass().add(ERROR_STYLE);
++    }
++
++    /**
++     * Keeps a box or button at one width so every row lines up under the headings.
++     * @param control the box, button or heading
++     * @param width the width to keep
++     */
++    private static void fixWidth(Control control, double width) {
++        control.setMinWidth(width);
++        control.setPrefWidth(width);
++        control.setMaxWidth(width);
++    }
++
++    /**
++     * Compares two names, ignoring case and spaces at the ends.
++     * @param a first name
++     * @param b second name
++     * @return true when they match
++     */
++    private static boolean same(String a, String b) {
++        return a != null && b != null
++                && a.trim().toLowerCase(Locale.ROOT).equals(b.trim().toLowerCase(Locale.ROOT));
++    }
++
++    /**
++     * One person's boxes and Remove button.
++     */
++    private final class Row {
++        private final TextField first = input("First name");
++        private final TextField last = input("Last name");
++        private final TextField age = input("Age");
++        private final HBox box;
++
++        /**
++         * Builds the row.
++         * @param firstName starting first name
++         * @param lastName starting last name
++         * @param ageText starting age text
++         */
++        Row(String firstName, String lastName, String ageText) {
++            first.setText(firstName);
++            last.setText(lastName);
++            age.setText(ageText);
++            first.setMaxWidth(Double.MAX_VALUE);
++            last.setMaxWidth(Double.MAX_VALUE);
++            HBox.setHgrow(first, Priority.ALWAYS);
++            HBox.setHgrow(last, Priority.ALWAYS);
++            fixWidth(age, AGE_WIDTH);
++            Button remove = new Button("Remove");
++            remove.getStyleClass().add("rh-btn-secondary");
++            fixWidth(remove, REMOVE_WIDTH);
++            remove.setOnAction(e -> removePerson(this));
++            box = new HBox(10, first, last, age, remove);
++            box.setAlignment(Pos.CENTER_LEFT);
++        }
++
++        /**
++         * The three boxes in this row.
++         * @return first name, last name and age boxes
++         */
++        List<TextField> fields() {
++            return List.of(first, last, age);
++        }
++
++        /**
++         * Reads the age box.
++         * @return the age, or null when it is not a whole number from 0 to 120
++         */
++        Integer ageValue() {
++            try {
++                int value = Integer.parseInt(age.getText().trim());
++                return value < 0 || value > 120 ? null : value;
++            } catch (NumberFormatException e) {
++                return null;
++            }
++        }
++
++        /**
++         * Makes one box that loses its red outline as soon as the user types in it.
++         * @param prompt placeholder text
++         * @return the box
++         */
++        private TextField input(String prompt) {
++            TextField field = new TextField();
++            field.setPromptText(prompt);
++            field.getStyleClass().add("pg-input");
++            field.textProperty().addListener((o, a, b) -> field.getStyleClass().remove(ERROR_STYLE));
++            return field;
++        }
++    }
++}
+diff --git a/src/main/java/controllers/RequestFormController.java b/src/main/java/controllers/RequestFormController.java
+index ecfd206..b06fbe8 100644
+--- a/src/main/java/controllers/RequestFormController.java
++++ b/src/main/java/controllers/RequestFormController.java
+@@ -15,6 +15,7 @@ import javafx.scene.control.Control;
+ import javafx.scene.control.Label;
+ import javafx.scene.control.TextArea;
+ import javafx.scene.control.TextField;
++import javafx.scene.control.TextInputControl;
+ import javafx.scene.layout.HBox;
+ import javafx.scene.layout.Priority;
+ import javafx.scene.layout.VBox;
+@@ -26,14 +27,19 @@ import model.RequestType;
+ import model.User;
+ /**
+  * Resident form for a new relief request, also used to edit an open request.
++ * When something is wrong, the field that needs to change is outlined in red.
+  * @author nate sheffield
+  */
+ public class RequestFormController extends PageController {
++    /** CSS class that outlines a field in red when it needs to change. */
++    private static final String ERROR_STYLE = "pg-input-error";
+     private ComboBox<RequestType> typeBox;
+     private TextField pickupField, petsField, medicalField, phoneField;
+-    private TextArea happenedArea, householdArea;
++    private TextArea happenedArea;
++    private PeopleTravelingBox peopleBox;
+     private VBox errorBanner;
+     private Label errorBody, pickupError;
++    private Label peopleError;
+     private ReliefRequest editing;
+     private ReliefRequest pendingSave;
+ 
+@@ -63,11 +69,7 @@ public class RequestFormController extends PageController {
+         happenedArea.setPrefRowCount(3);
+         happenedArea.setWrapText(true);
+         happenedArea.getStyleClass().add("pg-input");
+-        householdArea = new TextArea();
+-        householdArea.setPromptText("First name, Last name, age — one person per line");
+-        householdArea.setPrefRowCount(4);
+-        householdArea.setWrapText(true);
+-        householdArea.getStyleClass().add("pg-input");
++        peopleBox = new PeopleTravelingBox();
+         petsField = input("Buddy (dog), Luna (cat), or None");
+         medicalField = input("None");
+         phoneField = input("(803) 555-0100");
+@@ -77,7 +79,7 @@ public class RequestFormController extends PageController {
+             typeBox.setValue(editing.getType());
+             pickupField.setText(editing.getLocation());
+             happenedArea.setText(Pages.story(editing));
+-            householdArea.setText(formatPeople(editing.getFamilyMembers()));
++            peopleBox.setPeople(editing.getFamilyMembers());
+             petsField.setText(editing.getPets().isEmpty()
+                     ? (editing.getAnimalNotes() == null || editing.getAnimalNotes().isBlank()
+                             ? "None" : editing.getAnimalNotes())
+@@ -88,6 +90,7 @@ public class RequestFormController extends PageController {
+         } else if (user != null) {
+             pickupField.setText(user.getAddress());
+             phoneField.setText(user.getPhoneNumber());
++            peopleBox.startWith(user.getFirstName(), user.getLastName());
+         }
+ 
+         errorBody = Pages.label("", "pg-error-body");
+@@ -96,6 +99,11 @@ public class RequestFormController extends PageController {
+         show(errorBanner, false);
+         pickupError = Pages.label("Enter your pickup location.", "pg-error-text");
+         show(pickupError, false);
++        peopleError = Pages.label("", "pg-error-text");
++        show(peopleError, false);
++        for (TextInputControl input : List.of(pickupField, happenedArea, petsField, phoneField)) {
++            input.textProperty().addListener((o, a, b) -> input.getStyleClass().remove(ERROR_STYLE));
++        }
+ 
+         Button cancel = new Button("Cancel");
+         cancel.getStyleClass().add("rh-btn-secondary");
+@@ -114,8 +122,7 @@ public class RequestFormController extends PageController {
+                 field("Request type *", typeBox),
+                 field("Pickup location *", pickupField, pickupError),
+                 field("What happened? *", happenedArea),
+-                field("People traveling * (include yourself; one per line: first name, last name, age)",
+-                        householdArea),
++                field("People traveling * (include yourself)", peopleBox, peopleError),
+                 field("Pets traveling", petsField),
+                 row(field("Medical needs", medicalField), field("Phone number *", phoneField)),
+                 actions);
+@@ -126,9 +133,11 @@ public class RequestFormController extends PageController {
+ 
+     /**
+      * Checks the form, then submits or saves the request.
++     * The field with a problem is outlined in red so the resident can see what to change.
+      */
+     private void submit() {
+         pickupField.getStyleClass().remove("pg-input-error");
++        clearFieldErrors();
+         show(pickupError, false);
+         String problem = null;
+         if (pickupField.getText().isBlank()) {
+@@ -137,32 +146,38 @@ public class RequestFormController extends PageController {
+             show(pickupError, true);
+         } else if (happenedArea.getText().isBlank()) {
+             problem = "Tell us what happened before submitting.";
++            markError(happenedArea);
+         } else if (phoneField.getText().isBlank()) {
+             problem = "Enter a phone number before submitting.";
++            markError(phoneField);
+         }
+         if (problem != null) {
+             showError(problem);
+             return;
+         }
+ 
+-        List<Person> people;
+-        try {
+-            people = parsePeople(householdArea.getText(), editing == null ? List.of() : editing.getFamilyMembers());
+-        } catch (IllegalArgumentException e) {
+-            householdArea.requestFocus();
+-            showError("List each traveler as first name, last name, age on a separate line.");
++        show(peopleError, false);
++        String peopleProblem = peopleBox.check();
++        if (peopleProblem != null) {
++            peopleError.setText(peopleProblem.equals(PeopleTravelingBox.BLANK_MESSAGE)
++                    ? "Fill in or remove any blank boxes." : "Fix the ages outlined in red.");
++            show(peopleError, true);
++            showError(peopleProblem);
+             return;
+         }
+-        if (people.isEmpty()) {
+-            householdArea.requestFocus();
++        if (peopleBox.isEmpty()) {
++            peopleError.setText("Add at least one person.");
++            show(peopleError, true);
+             showError("Enter each person traveling, including yourself, so the trip sheet has the household details.");
+             return;
+         }
++        List<Person> people = peopleBox.toPeople(editing == null ? List.of() : editing.getFamilyMembers());
+ 
+         List<Pet> pets;
+         try {
+             pets = parsePets(petsField.getText());
+         } catch (IllegalArgumentException e) {
++            markError(petsField);
+             petsField.requestFocus();
+             showError("Enter each pet as Name (species), separated by commas, or enter None.");
+             return;
+@@ -200,6 +215,24 @@ public class RequestFormController extends PageController {
+         Pages.go(wasEditing ? "requestdetails" : "requestsubmitted");
+     }
+ 
++    /**
++     * Outlines one field in red and moves the cursor to it.
++     * @param field the field that needs to change
++     */
++    private void markError(TextInputControl field) {
++        if (!field.getStyleClass().contains(ERROR_STYLE)) field.getStyleClass().add(ERROR_STYLE);
++        field.requestFocus();
++    }
++
++    /**
++     * Removes the red outline from every field before the form is checked again.
++     */
++    private void clearFieldErrors() {
++        for (TextInputControl input : List.of(pickupField, happenedArea, petsField, phoneField)) {
++            input.getStyleClass().remove(ERROR_STYLE);
++        }
++    }
++
+     /**
+      * Shows the error banner.
+      * @param message what to fix
+@@ -301,12 +334,6 @@ public class RequestFormController extends PageController {
+         }
+     }
+ 
+-    private static String formatPeople(List<Person> people) {
+-        return people.stream()
+-                .map(person -> person.getFirstName() + ", " + person.getLastName() + ", " + person.getAge())
+-                .collect(java.util.stream.Collectors.joining("\n"));
+-    }
+-
+     static List<Pet> parsePets(String text) {
+         String value = text == null ? "" : text.trim();
+         if (value.isBlank() || value.equalsIgnoreCase("none") || value.equals("0")) {
+diff --git a/src/main/java/controllers/RoleHomeController.java b/src/main/java/controllers/RoleHomeController.java
+index 5290bbe..b5ae77f 100644
+--- a/src/main/java/controllers/RoleHomeController.java
++++ b/src/main/java/controllers/RoleHomeController.java
+@@ -61,11 +61,12 @@ public class RoleHomeController {
+ 
+     /**
+      * Sets up the screen for a resident: nearest shelter and request help cards.
++     * The top right shows the resident's name, like every other page, instead of a "Resident" pill.
+      */
+     private void showResident() {
+         eyebrowLabel.setText("Emergency relief resources");
+         titleLabel.setText("Resident Home");
+-        badgeLabel.setText("Resident");
++        showHeaderName(App.getReliefApp().getCurrentUser());
+         typeLabel.setText("Resident");
+ 
+         sideKickerLabel.setText("NEAREST SHELTER");
+@@ -113,6 +114,7 @@ public class RoleHomeController {
+ 
+     /**
+      * Shows the most urgent open request, or an empty message if there is none.
++     * The Claim button is turned off while the volunteer has an active assignment.
+      */
+     private void showOpenRequest() {
+         List<ReliefRequest> open = App.getReliefApp().getOpenRequestsForVolunteers();
+@@ -128,7 +130,9 @@ public class RoleHomeController {
+         setPill(bottomPillLabel, openRequest.getPriority().name().charAt(0) + openRequest.getPriority().name().substring(1).toLowerCase() + " priority", "rh-pill-alert");
+         bottomBodyLabel.setText(openRequest.getLocation() + " · " + openRequest.getNumberOfPeopleNeeded()
+                 + " people · " + openRequest.getNumberOfAnimals() + " pets\n" + openRequest.getDescription());
+-        primaryButton.setText("Claim request");
++        boolean busy = App.getReliefApp().hasActiveAssignment();
++        primaryButton.setText(busy ? "Finish your active assignment first" : "Claim request");
++        primaryButton.setDisable(busy);
+     }
+ 
+     /**
+@@ -208,6 +212,15 @@ public class RoleHomeController {
+         App.setRoot("home");
+     }
+ 
++    /**
++     * Turns the top right header label into the plain bold name used on every other page.
++     * @param user the logged-in user
++     */
++    private void showHeaderName(User user) {
++        badgeLabel.setText(user.getFirstName() + " " + user.getLastName());
++        badgeLabel.getStyleClass().setAll("label", "pg-name");
++    }
++
+     /**
+      * Sets a pill label's text and color style.
+      * @param pill the label to change
+diff --git a/src/main/java/controllers/SheltersController.java b/src/main/java/controllers/SheltersController.java
+index a3b5de4..38f0c76 100644
+--- a/src/main/java/controllers/SheltersController.java
++++ b/src/main/java/controllers/SheltersController.java
+@@ -4,11 +4,14 @@ import java.io.IOException;
+ import java.util.ArrayList;
+ import java.util.Comparator;
+ import java.util.List;
++import javafx.application.Platform;
+ import javafx.collections.FXCollections;
+ import javafx.geometry.Pos;
++import javafx.scene.Node;
+ import javafx.scene.control.Button;
+ import javafx.scene.control.ComboBox;
+ import javafx.scene.control.Label;
++import javafx.scene.control.ScrollPane;
+ import javafx.scene.control.TextField;
+ import javafx.scene.control.ToggleButton;
+ import javafx.scene.layout.HBox;
+@@ -143,6 +146,7 @@ public class SheltersController extends PageController {
+             option.setOnMouseClicked(e -> {
+                 Pages.selectedShelter = shelter;
+                 refresh();
++                scrollToTop();
+             });
+             list.getChildren().add(option);
+         }
+@@ -157,6 +161,19 @@ public class SheltersController extends PageController {
+         Pages.fit(body);
+     }
+ 
++    /**
++     * Scrolls the page back to the top so the selected shelter's preview card is in view.
++     * Runs again after layout so the new list height does not undo the scroll.
++     */
++    private void scrollToTop() {
++        Node node = body;
++        while (node != null && !(node instanceof ScrollPane)) node = node.getParent();
++        if (node instanceof ScrollPane page) {
++            page.setVvalue(0);
++            Platform.runLater(() -> page.setVvalue(0));
++        }
++    }
++
+     /**
+      * Shows the preview card for the selected shelter.
+      * @param shelter the shelter, or null
+diff --git a/src/main/java/controllers/SignupController.java b/src/main/java/controllers/SignupController.java
+index 2a21225..897f78b 100644
+--- a/src/main/java/controllers/SignupController.java
++++ b/src/main/java/controllers/SignupController.java
+@@ -12,9 +12,20 @@ import javafx.scene.control.TextField;
+ import javafx.scene.layout.VBox;
+ import model.AccountRole;
+ import model.HurricaneReliefApp.RegistrationResult;
++import model.PasswordRules;
+ import techvengers_hurricane.App;
+ 
++/**
++ * Handles the create account screen. New passwords must meet {@link PasswordRules}.
++ * @author Team Tech-vengers
++ * @author nate sheffield
++ */
+ public class SignupController {
++    /**
++     * Creates the controller; JavaFX calls this when loading the FXML.
++     */
++    public SignupController() { }
++
+     @FXML private TextField firstNameField;
+     @FXML private TextField lastNameField;
+     @FXML private TextField usernameField;
+@@ -37,6 +48,11 @@ public class SignupController {
+         volunteerFields.managedProperty().bind(volunteerFields.visibleProperty());
+     }
+ 
++    /**
++     * Checks the form and creates the account. A password that does not meet the
++     * password rules is refused with a red message until the user fixes it.
++     * @throws IOException if the login screen cannot be loaded after the account is created
++     */
+     @FXML
+     private void createAccount() throws IOException {
+         String firstName = firstNameField.getText().trim();
+@@ -52,6 +68,12 @@ public class SignupController {
+             return;
+         }
+ 
++        if (!PasswordRules.isValid(password)) {
++            errorLabel.setText(PasswordRules.MESSAGE);
++            passwordField.requestFocus();
++            return;
++        }
++
+         if (!password.equals(confirmPasswordField.getText())) {
+             errorLabel.setText("Passwords do not match.");
+             return;
+diff --git a/src/main/java/model/HurricaneReliefApp.java b/src/main/java/model/HurricaneReliefApp.java
+index 227004f..6efa7d9 100644
+--- a/src/main/java/model/HurricaneReliefApp.java
++++ b/src/main/java/model/HurricaneReliefApp.java
+@@ -13,6 +13,7 @@ import java.util.UUID;
+  * DataLoader and DataWriter are used through their static methods, since
+  * both are utility classes that cannot be created with new.
+  * @author Team Tech-vengers
++ * @author nate sheffield
+  */
+ public class HurricaneReliefApp {
+     private UserList userList;
+@@ -347,6 +348,10 @@ public class HurricaneReliefApp {
+             System.out.println("You must be available and have a verified background check to claim requests.");
+             return false;
+         }
++        if (hasActiveAssignment()) {
++            System.out.println("Complete your active assignment before claiming another request.");
++            return false;
++        }
+         if (!reliefRequestCatalog.claimRequest(requestId, volunteer)) {
+             System.out.println("That request is no longer open.");
+             return false;
+@@ -355,6 +360,15 @@ public class HurricaneReliefApp {
+         return true;
+     }
+ 
++    /**
++     * Checks whether the logged-in volunteer still has a claimed request that is not finished.
++     * A volunteer must complete that assignment before claiming another request.
++     * @return true when the volunteer has an assigned or in-progress request
++     */
++    public boolean hasActiveAssignment() {
++        return !getMyAssignments().isEmpty();
++    }
++
+     /**
+      * Lists volunteers awaiting a background-check review.
+      * @return pending volunteers, or an empty list for residents and signed-out users
+diff --git a/src/main/java/model/PasswordRules.java b/src/main/java/model/PasswordRules.java
+new file mode 100644
+index 0000000..cfe155d
+--- /dev/null
++++ b/src/main/java/model/PasswordRules.java
+@@ -0,0 +1,38 @@
++package model;
++
++/**
++ * Password rules for new accounts. Existing accounts are not checked, so
++ * older and test accounts with shorter passwords can still log in.
++ * @author nate sheffield
++ */
++public final class PasswordRules {
++    /** Fewest characters a new password may have. */
++    public static final int MIN_LENGTH = 7;
++
++    /** Message shown when a new password does not meet the rules. */
++    public static final String MESSAGE =
++            "Password must be at least 7 characters and have 1 special character as well as 1 capital letter.";
++
++    /**
++     * Not used; this class only holds static helpers.
++     */
++    private PasswordRules() { }
++
++    /**
++     * Checks a new password: at least 7 characters, 1 capital letter and
++     * 1 special character (anything that is not a letter, digit or space).
++     * @param password the password the user typed
++     * @return true when the password meets every rule
++     */
++    public static boolean isValid(String password) {
++        if (password == null || password.length() < MIN_LENGTH) return false;
++        boolean capital = false;
++        boolean special = false;
++        for (int i = 0; i < password.length(); i++) {
++            char c = password.charAt(i);
++            if (Character.isUpperCase(c)) capital = true;
++            else if (!Character.isLetterOrDigit(c) && !Character.isWhitespace(c)) special = true;
++        }
++        return capital && special;
++    }
++}
+diff --git a/src/main/java/model/UI.java b/src/main/java/model/UI.java
+index 657adb6..8782169 100644
+--- a/src/main/java/model/UI.java
++++ b/src/main/java/model/UI.java
+@@ -9,6 +9,7 @@ import java.util.Scanner;
+ /**
+  * Presents interactive terminal menus and delegates user actions to {@link HurricaneReliefApp}.
+  * @author Team Tech-vengers
++ * @author nate sheffield
+  */
+ public class UI {
+     private Scanner scanner;
+@@ -92,12 +93,18 @@ public class UI {
+     }
+     /**
+      * The menu for creating a new account.
++     * Keeps asking for a password until it meets {@link PasswordRules}.
+      * @return true if the account was created successfully, false otherwise
+      */
+     private void createAccountMenu() {
+         Map<String, String> details = new HashMap<>();
+         details.put("username", prompt("Choose a username: "));
+-        details.put("password", prompt("Choose a password: "));
++        String password = prompt("Choose a password: ");
++        while (!PasswordRules.isValid(password)) {
++            System.out.println(PasswordRules.MESSAGE);
++            password = prompt("Choose a password: ");
++        }
++        details.put("password", password);
+         details.put("firstName", prompt("First name: "));
+         details.put("lastName", prompt("Last name: "));
+         details.put("phoneNumber", prompt("Phone number: "));
+diff --git a/src/main/resources/techvengers_hurricane/home.css b/src/main/resources/techvengers_hurricane/home.css
+index edf43da..d45dc45 100644
+--- a/src/main/resources/techvengers_hurricane/home.css
++++ b/src/main/resources/techvengers_hurricane/home.css
+@@ -1 +1,3 @@
+ @import "theme.css";
++/* Same faded USC skyline background as the sign-in screen. @author nate sheffield */
++@import "login.css";
+diff --git a/src/main/resources/techvengers_hurricane/home.fxml b/src/main/resources/techvengers_hurricane/home.fxml
+index d75fd12..753260a 100644
+--- a/src/main/resources/techvengers_hurricane/home.fxml
++++ b/src/main/resources/techvengers_hurricane/home.fxml
+@@ -9,9 +9,12 @@
+ <?import javafx.scene.layout.StackPane?>
+ <?import javafx.scene.layout.VBox?>
+ <!-- Welcome screen, styled like the Figma dark auth page. -->
+-<BorderPane prefHeight="760.0" prefWidth="1200.0" styleClass="auth-root" stylesheets="@home.css"
+-            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+-            fx:controller="controllers.HomeController">
++<!-- The USC skyline photo sits behind everything, the same as the sign-in screen. @author nate sheffield -->
++<StackPane prefHeight="760.0" prefWidth="1200.0" styleClass="auth-root, login-root" stylesheets="@home.css"
++           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
++           fx:controller="controllers.HomeController">
++<Region styleClass="login-background" mouseTransparent="true" />
++<BorderPane styleClass="login-layer">
+     <top>
+         <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="auth-header">
+             <padding><Insets top="20.0" right="40.0" bottom="20.0" left="40.0" /></padding>
+@@ -25,7 +28,7 @@
+         </HBox>
+     </top>
+     <center>
+-        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="auth-root">
++        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="login-layer">
+             <HBox alignment="CENTER" spacing="72.0" fillHeight="false">
+                 <padding><Insets top="36.0" right="56.0" bottom="36.0" left="56.0" /></padding>
+                 <VBox alignment="CENTER_LEFT" maxWidth="520.0" minWidth="0.0" spacing="18.0" HBox.hgrow="ALWAYS">
+@@ -75,3 +78,4 @@
+         </ScrollPane>
+     </center>
+ </BorderPane>
++</StackPane>
+diff --git a/src/main/resources/techvengers_hurricane/images/usc-skyline.jpg b/src/main/resources/techvengers_hurricane/images/usc-skyline.jpg
+new file mode 100644
+index 0000000000000000000000000000000000000000..71ea0310f06c79accad38c8465b4583353530d52
+GIT binary patch
+literal 36469
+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
+Ht&#uP(htQo
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/techvengers_hurricane/login.css b/src/main/resources/techvengers_hurricane/login.css
+index f23f8e9..d7a29ba 100644
+--- a/src/main/resources/techvengers_hurricane/login.css
++++ b/src/main/resources/techvengers_hurricane/login.css
+@@ -1 +1,23 @@
+-@import "theme.css";
+\ No newline at end of file
++@import "theme.css";
++
++/*
++ * Sign-in screen background: the USC skyline photo, faded over the dark
++ * auth color so the white headline and the sign-in card stay easy to read.
++ * @author nate sheffield
++ */
++.login-root {
++    -fx-background-color: #171717;
++}
++.login-background {
++    -fx-background-image: url("images/usc-skyline.jpg");
++    -fx-background-size: cover;
++    -fx-background-position: center center;
++    -fx-background-repeat: no-repeat;
++    -fx-opacity: 0.45;
++}
++/* Layers on top of the photo stay see-through so the photo shows behind them. */
++.login-layer,
++.login-layer > .viewport {
++    -fx-background-color: transparent;
++    -fx-background: transparent;
++}
+\ No newline at end of file
+diff --git a/src/main/resources/techvengers_hurricane/login.fxml b/src/main/resources/techvengers_hurricane/login.fxml
+index 9947675..2586d57 100644
+--- a/src/main/resources/techvengers_hurricane/login.fxml
++++ b/src/main/resources/techvengers_hurricane/login.fxml
+@@ -12,9 +12,12 @@
+ <?import javafx.scene.layout.StackPane?>
+ <?import javafx.scene.layout.VBox?>
+ <!-- Sign-in screen, styled like the Figma dark auth page. -->
+-<BorderPane prefHeight="760.0" prefWidth="1200.0" styleClass="auth-root" stylesheets="@login.css"
+-            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+-            fx:controller="controllers.LoginController">
++<!-- The USC skyline photo sits behind everything, faded so the sign-in text stays readable. @author nate sheffield -->
++<StackPane prefHeight="760.0" prefWidth="1200.0" styleClass="auth-root, login-root" stylesheets="@login.css"
++           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
++           fx:controller="controllers.LoginController">
++<Region styleClass="login-background" mouseTransparent="true" />
++<BorderPane styleClass="login-layer">
+     <top>
+         <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="auth-header">
+             <padding><Insets top="20.0" right="40.0" bottom="20.0" left="40.0" /></padding>
+@@ -28,7 +31,7 @@
+         </HBox>
+     </top>
+     <center>
+-        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="auth-root">
++        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="login-layer">
+             <HBox alignment="CENTER" spacing="72.0" fillHeight="false">
+                 <padding><Insets top="36.0" right="56.0" bottom="36.0" left="56.0" /></padding>
+                 <VBox alignment="CENTER_LEFT" maxWidth="520.0" minWidth="0.0" spacing="18.0" HBox.hgrow="ALWAYS">
+@@ -60,7 +63,7 @@
+                     <Label text="Sign in to access relief resources and important updates."
+                            wrapText="true" styleClass="auth-card-sub" />
+                     <Region minHeight="14.0" />
+-                    <Label text="Username or email" styleClass="field-label" />
++                    <Label text="Username or Email" styleClass="field-label" />
+                     <TextField fx:id="usernameField" promptText="name@example.com" onAction="#login" maxWidth="Infinity" />
+                     <Region minHeight="8.0" />
+                     <Label text="Password" styleClass="field-label" />
+@@ -77,4 +80,5 @@
+             </HBox>
+         </ScrollPane>
+     </center>
+-</BorderPane>
+\ No newline at end of file
++</BorderPane>
++</StackPane>
+\ No newline at end of file
+diff --git a/src/main/resources/techvengers_hurricane/openrequests.css b/src/main/resources/techvengers_hurricane/openrequests.css
+index 079a6ae..9fa280d 100644
+--- a/src/main/resources/techvengers_hurricane/openrequests.css
++++ b/src/main/resources/techvengers_hurricane/openrequests.css
+@@ -1,3 +1,6 @@
+ @import "theme.css";
+ @import "rolehome.css";
+-@import "pages.css";
+\ No newline at end of file
++@import "pages.css";
++
++/* Red notice at the top of Open requests while the volunteer has an active assignment. @author nate sheffield */
++.pg-claim-locked { -fx-text-fill: #b3261e; -fx-font-weight: bold; -fx-font-size: 13.5px; }
+\ No newline at end of file
+diff --git a/src/main/resources/techvengers_hurricane/pages.css b/src/main/resources/techvengers_hurricane/pages.css
+index ec0e5d3..b1db272 100644
+--- a/src/main/resources/techvengers_hurricane/pages.css
++++ b/src/main/resources/techvengers_hurricane/pages.css
+@@ -15,6 +15,8 @@
+ .pg-input { -fx-background-color: white; -fx-border-color: #bcbcbc; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 10 8 10; }
+ .pg-input:focused { -fx-border-color: #73000a; }
+ .pg-input-error { -fx-border-color: #b3261e; }
++/* Keep the red outline while the field is focused, so it stays visible after the cursor moves there. @author nate sheffield */
++.pg-input-error, .pg-input-error:focused { -fx-border-color: #b3261e; -fx-border-width: 2; }
+ .pg-error-text { -fx-text-fill: #b3261e; -fx-font-size: 12px; }
+ .pg-error-banner { -fx-background-color: #fce9e7; -fx-border-color: #b3261e; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 12 14 12 14; }
+ .pg-error-title { -fx-text-fill: #8e1c16; -fx-font-weight: bold; }
+diff --git a/src/main/resources/techvengers_hurricane/rolehome.fxml b/src/main/resources/techvengers_hurricane/rolehome.fxml
+index 5d88c95..ef23e9e 100644
+--- a/src/main/resources/techvengers_hurricane/rolehome.fxml
++++ b/src/main/resources/techvengers_hurricane/rolehome.fxml
+@@ -20,6 +20,7 @@
+     <stylesheets>
+         <URL value="@theme.css" />
+         <URL value="@rolehome.css" />
++        <URL value="@pages.css" />
+     </stylesheets>
+     <left>
+         <fx:include source="sidebar.fxml" />
+diff --git a/src/test/java/com/model/AllTests.java b/src/test/java/com/model/AllTests.java
+index 1c8503b..2562ea6 100644
+--- a/src/test/java/com/model/AllTests.java
++++ b/src/test/java/com/model/AllTests.java
+@@ -20,7 +20,8 @@ import org.junit.runners.Suite;
+     SupplyItemTest.class,
+     ShelterTest.class,
+     ShelterAdmissionTest.class,
+-    ShelterListTest.class
++    ShelterListTest.class,
++    PasswordRulesTest.class
+ })
+ public class AllTests {
+ }
+diff --git a/src/test/java/com/model/HurricaneReliefAppTest.java b/src/test/java/com/model/HurricaneReliefAppTest.java
+index cff58b5..a543c0c 100644
+--- a/src/test/java/com/model/HurricaneReliefAppTest.java
++++ b/src/test/java/com/model/HurricaneReliefAppTest.java
+@@ -537,6 +537,26 @@ public class HurricaneReliefAppTest {
+         assertTrue(app.claimRequest(request.getRequestId()));
+     }
+ 
++    // A volunteer with an active assignment must finish it before claiming another request. @author nate sheffield
++    @Test
++    public void volunteerWithActiveAssignmentCannotClaimAnother() {
++        app.login("eparker", "parker2026");
++        ReliefRequest second = app.submitHouseholdRequest(RequestType.FOOD, "Out of water",
++                NEIGHBOR, family(1), List.of(), "");
++        app.logout();
++        assertNotNull(second);
++        claimedByRosa(householdRequest());
++        assertTrue(app.hasActiveAssignment());
++        assertFalse(app.claimRequest(second.getRequestId()));
++        assertNull(second.getAssignedVolunteer());
++    }
++
++    // Existing accounts with passwords that miss the new rules can still log in. @author nate sheffield
++    @Test
++    public void oldWeakPasswordStillLogsIn() {
++        assertTrue(app.login("rosadelgado", "rosa2026"));
++    }
++
+     @Test
+     public void claimedRequestIsAssignedToTheVolunteer() {
+         ReliefRequest request = claimedByRosa(householdRequest());
+diff --git a/src/test/java/com/model/PasswordRulesTest.java b/src/test/java/com/model/PasswordRulesTest.java
+new file mode 100644
+index 0000000..8b55961
+--- /dev/null
++++ b/src/test/java/com/model/PasswordRulesTest.java
+@@ -0,0 +1,36 @@
++package com.model;
++
++import static org.junit.Assert.*;
++
++import model.PasswordRules;
++import org.junit.Test;
++
++/**
++ * Tests the password rules for new accounts.
++ * @author nate sheffield
++ */
++public class PasswordRulesTest {
++    /** A password with 7+ characters, a capital letter and a special character passes. */
++    @Test public void strongPasswordPasses() { assertTrue(PasswordRules.isValid("Gamecock!")); }
++
++    /** Exactly 7 characters is long enough. */
++    @Test public void sevenCharactersIsEnough() { assertTrue(PasswordRules.isValid("Abcde1#")); }
++
++    /** Six characters is too short even with a capital and special character. */
++    @Test public void sixCharactersFails() { assertFalse(PasswordRules.isValid("Abcd1#")); }
++
++    /** A password without a capital letter fails. */
++    @Test public void missingCapitalFails() { assertFalse(PasswordRules.isValid("gamecock!")); }
++
++    /** A password without a special character fails. */
++    @Test public void missingSpecialFails() { assertFalse(PasswordRules.isValid("Gamecock2026")); }
++
++    /** A space does not count as the special character. */
++    @Test public void spaceIsNotSpecial() { assertFalse(PasswordRules.isValid("Game cock")); }
++
++    /** Old-style test passwords like rosa2026 do not meet the new rules. */
++    @Test public void oldTestPasswordFails() { assertFalse(PasswordRules.isValid("rosa2026")); }
++
++    /** A missing password fails. */
++    @Test public void nullFails() { assertFalse(PasswordRules.isValid(null)); }
++}
