@@ -15,6 +15,8 @@
 .pg-input { -fx-background-color: white; -fx-border-color: #bcbcbc; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 10 8 10; }
 .pg-input:focused { -fx-border-color: #73000a; }
 .pg-input-error { -fx-border-color: #b3261e; }
+/* Keep the red outline while the field is focused, so it stays visible after the cursor moves there. @author nate sheffield */
+.pg-input-error, .pg-input-error:focused { -fx-border-color: #b3261e; -fx-border-width: 2; }
 .pg-error-text { -fx-text-fill: #b3261e; -fx-font-size: 12px; }
 .pg-error-banner { -fx-background-color: #fce9e7; -fx-border-color: #b3261e; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 12 14 12 14; }
 .pg-error-title { -fx-text-fill: #8e1c16; -fx-font-weight: bold; }

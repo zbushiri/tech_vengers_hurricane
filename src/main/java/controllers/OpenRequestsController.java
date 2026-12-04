@@ -20,10 +20,16 @@ import techvengers_hurricane.App;
 
 /**
  * Volunteer list of open resident requests that can be reviewed and claimed.
+ * A volunteer with an active assignment sees a red notice and cannot claim until it is complete.
  * @author nate sheffield
  */
 public class OpenRequestsController extends PageController {
+    /** Red notice shown when the volunteer must finish an active assignment first. */
+    static final String ACTIVE_ASSIGNMENT_NOTICE =
+            "You can't claim a new request until you complete your active assignment. Finish it in My assignments first.";
+
     private final VBox list = new VBox(18);
+    private final Label activeNotice = Pages.label(ACTIVE_ASSIGNMENT_NOTICE, "pg-claim-locked");
     private final Label message = RequestCards.message();
     private final Map<UUID, Double> milesAway = new HashMap<>();
     private boolean distancesLoaded;
@@ -39,7 +45,7 @@ public class OpenRequestsController extends PageController {
     @Override
     protected void build() {
         eyebrowLabel.setText("Resident requests ready for response");
-        body.getChildren().addAll(message, list);
+        body.getChildren().addAll(activeNotice, message, list);
         refresh();
         loadDistances();
     }
@@ -54,9 +60,13 @@ public class OpenRequestsController extends PageController {
 
     /**
      * Builds the summary and cards.
+     * Claim buttons are turned off while the volunteer has an active assignment.
      */
     private void draw() {
         list.getChildren().clear();
+        boolean busy = Pages.app().hasActiveAssignment();
+        activeNotice.setVisible(busy);
+        activeNotice.setManaged(busy);
         List<ReliefRequest> open = new ArrayList<>(Pages.app().getOpenRequestsForVolunteers());
         open.sort(Comparator.comparing(request -> milesAway.getOrDefault(
                 request.getRequestId(), Double.MAX_VALUE)));
@@ -66,6 +76,7 @@ public class OpenRequestsController extends PageController {
                 open.isEmpty() ? "No resident requests available"
                         : open.size() + (open.size() == 1 ? " resident request available" : " resident requests available"),
                 distancesLoaded ? "Closest requests are shown first" : "Finding distances from your location...",
+                busy ? Pages.pill("Active assignment in progress", "alert") :
                 Pages.pill(available ? "● Available for assignments" : "Not available to claim", available ? "green" : "gold")));
         if (open.isEmpty()) {
             list.getChildren().add(RequestCards.empty("Nothing waiting right now",
@@ -80,12 +91,13 @@ public class OpenRequestsController extends PageController {
 
             Button claim = new Button("Claim request");
             claim.getStyleClass().add("rh-btn-primary");
+            claim.setDisable(busy);
             claim.setOnAction(e -> {
                 if (Pages.app().claimRequest(request.getRequestId())) {
                     if (Pages.save()) {
                         RequestCards.say(message, "Request claimed. Find it in My assignments to choose a shelter.");
                     }
-                } else {
+                } else if (!Pages.app().hasActiveAssignment()) {
                     RequestCards.say(message, "You must be available and have a verified background check to claim requests.");
                 }
                 refresh();

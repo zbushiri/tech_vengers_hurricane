@@ -9,6 +9,7 @@ import java.util.Scanner;
 /**
  * Presents interactive terminal menus and delegates user actions to {@link HurricaneReliefApp}.
  * @author Team Tech-vengers
+ * @author nate sheffield
  */
 public class UI {
     private Scanner scanner;
@@ -92,12 +93,18 @@ public class UI {
     }
     /**
      * The menu for creating a new account.
+     * Keeps asking for a password until it meets {@link PasswordRules}.
      * @return true if the account was created successfully, false otherwise
      */
     private void createAccountMenu() {
         Map<String, String> details = new HashMap<>();
         details.put("username", prompt("Choose a username: "));
-        details.put("password", prompt("Choose a password: "));
+        String password = prompt("Choose a password: ");
+        while (!PasswordRules.isValid(password)) {
+            System.out.println(PasswordRules.MESSAGE);
+            password = prompt("Choose a password: ");
+        }
+        details.put("password", password);
         details.put("firstName", prompt("First name: "));
         details.put("lastName", prompt("Last name: "));
         details.put("phoneNumber", prompt("Phone number: "));

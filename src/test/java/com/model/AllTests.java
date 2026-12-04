@@ -20,7 +20,8 @@ import org.junit.runners.Suite;
     SupplyItemTest.class,
     ShelterTest.class,
     ShelterAdmissionTest.class,
-    ShelterListTest.class
+    ShelterListTest.class,
+    PasswordRulesTest.class
 })
 public class AllTests {
 }

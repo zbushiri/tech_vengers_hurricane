@@ -15,6 +15,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -26,9 +27,12 @@ import model.RequestType;
 import model.User;
 /**
  * Resident form for a new relief request, also used to edit an open request.
+ * When something is wrong, the field that needs to change is outlined in red.
  * @author nate sheffield
  */
 public class RequestFormController extends PageController {
+    /** CSS class that outlines a field in red when it needs to change. */
+    private static final String ERROR_STYLE = "pg-input-error";
     private ComboBox<RequestType> typeBox;
     private TextField pickupField, petsField, medicalField, phoneField;
     private TextArea happenedArea, householdArea;
@@ -96,6 +100,9 @@ public class RequestFormController extends PageController {
         show(errorBanner, false);
         pickupError = Pages.label("Enter your pickup location.", "pg-error-text");
         show(pickupError, false);
+        for (TextInputControl input : List.of(pickupField, happenedArea, householdArea, petsField, phoneField)) {
+            input.textProperty().addListener((o, a, b) -> input.getStyleClass().remove(ERROR_STYLE));
+        }
 
         Button cancel = new Button("Cancel");
         cancel.getStyleClass().add("rh-btn-secondary");
@@ -126,9 +133,11 @@ public class RequestFormController extends PageController {
 
     /**
      * Checks the form, then submits or saves the request.
+     * The field with a problem is outlined in red so the resident can see what to change.
      */
     private void submit() {
         pickupField.getStyleClass().remove("pg-input-error");
+        clearFieldErrors();
         show(pickupError, false);
         String problem = null;
         if (pickupField.getText().isBlank()) {
@@ -137,8 +146,10 @@ public class RequestFormController extends PageController {
             show(pickupError, true);
         } else if (happenedArea.getText().isBlank()) {
             problem = "Tell us what happened before submitting.";
+            markError(happenedArea);
         } else if (phoneField.getText().isBlank()) {
             problem = "Enter a phone number before submitting.";
+            markError(phoneField);
         }
         if (problem != null) {
             showError(problem);
@@ -149,11 +160,13 @@ public class RequestFormController extends PageController {
         try {
             people = parsePeople(householdArea.getText(), editing == null ? List.of() : editing.getFamilyMembers());
         } catch (IllegalArgumentException e) {
+            markError(householdArea);
             householdArea.requestFocus();
             showError("List each traveler as first name, last name, age on a separate line.");
             return;
         }
         if (people.isEmpty()) {
+            markError(householdArea);
             householdArea.requestFocus();
             showError("Enter each person traveling, including yourself, so the trip sheet has the household details.");
             return;
@@ -163,6 +176,7 @@ public class RequestFormController extends PageController {
         try {
             pets = parsePets(petsField.getText());
         } catch (IllegalArgumentException e) {
+            markError(petsField);
             petsField.requestFocus();
             showError("Enter each pet as Name (species), separated by commas, or enter None.");
             return;
@@ -198,6 +212,24 @@ public class RequestFormController extends PageController {
         boolean wasEditing = editing != null;
         Pages.editing = false;
         Pages.go(wasEditing ? "requestdetails" : "requestsubmitted");
+    }
+
+    /**
+     * Outlines one field in red and moves the cursor to it.
+     * @param field the field that needs to change
+     */
+    private void markError(TextInputControl field) {
+        if (!field.getStyleClass().contains(ERROR_STYLE)) field.getStyleClass().add(ERROR_STYLE);
+        field.requestFocus();
+    }
+
+    /**
+     * Removes the red outline from every field before the form is checked again.
+     */
+    private void clearFieldErrors() {
+        for (TextInputControl input : List.of(pickupField, happenedArea, householdArea, petsField, phoneField)) {
+            input.getStyleClass().remove(ERROR_STYLE);
+        }
     }
 
     /**

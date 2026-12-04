@@ -4,11 +4,14 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
@@ -143,6 +146,7 @@ public class SheltersController extends PageController {
             option.setOnMouseClicked(e -> {
                 Pages.selectedShelter = shelter;
                 refresh();
+                scrollToTop();
             });
             list.getChildren().add(option);
         }
@@ -155,6 +159,19 @@ public class SheltersController extends PageController {
         }
         showDetail(Pages.selectedShelter);
         Pages.fit(body);
+    }
+
+    /**
+     * Scrolls the page back to the top so the selected shelter's preview card is in view.
+     * Runs again after layout so the new list height does not undo the scroll.
+     */
+    private void scrollToTop() {
+        Node node = body;
+        while (node != null && !(node instanceof ScrollPane)) node = node.getParent();
+        if (node instanceof ScrollPane page) {
+            page.setVvalue(0);
+            Platform.runLater(() -> page.setVvalue(0));
+        }
     }
 
     /**

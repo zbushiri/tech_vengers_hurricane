@@ -61,11 +61,12 @@ public class RoleHomeController {
 
     /**
      * Sets up the screen for a resident: nearest shelter and request help cards.
+     * The top right shows the resident's name, like every other page, instead of a "Resident" pill.
      */
     private void showResident() {
         eyebrowLabel.setText("Emergency relief resources");
         titleLabel.setText("Resident Home");
-        badgeLabel.setText("Resident");
+        showHeaderName(App.getReliefApp().getCurrentUser());
         typeLabel.setText("Resident");
 
         sideKickerLabel.setText("NEAREST SHELTER");
@@ -113,6 +114,7 @@ public class RoleHomeController {
 
     /**
      * Shows the most urgent open request, or an empty message if there is none.
+     * The Claim button is turned off while the volunteer has an active assignment.
      */
     private void showOpenRequest() {
         List<ReliefRequest> open = App.getReliefApp().getOpenRequestsForVolunteers();
@@ -128,7 +130,9 @@ public class RoleHomeController {
         setPill(bottomPillLabel, openRequest.getPriority().name().charAt(0) + openRequest.getPriority().name().substring(1).toLowerCase() + " priority", "rh-pill-alert");
         bottomBodyLabel.setText(openRequest.getLocation() + " · " + openRequest.getNumberOfPeopleNeeded()
                 + " people · " + openRequest.getNumberOfAnimals() + " pets\n" + openRequest.getDescription());
-        primaryButton.setText("Claim request");
+        boolean busy = App.getReliefApp().hasActiveAssignment();
+        primaryButton.setText(busy ? "Finish your active assignment first" : "Claim request");
+        primaryButton.setDisable(busy);
     }
 
     /**
@@ -206,6 +210,15 @@ public class RoleHomeController {
         App.getReliefApp().logout();
         Pages.resetDistances();
         App.setRoot("home");
+    }
+
+    /**
+     * Turns the top right header label into the plain bold name used on every other page.
+     * @param user the logged-in user
+     */
+    private void showHeaderName(User user) {
+        badgeLabel.setText(user.getFirstName() + " " + user.getLastName());
+        badgeLabel.getStyleClass().setAll("label", "pg-name");
     }
 
     /**
