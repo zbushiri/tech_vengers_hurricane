@@ -13,6 +13,7 @@ import java.util.UUID;
  * DataLoader and DataWriter are used through their static methods, since
  * both are utility classes that cannot be created with new.
  * @author Team Tech-vengers
+ * @author nate sheffield
  */
 public class HurricaneReliefApp {
     private UserList userList;
@@ -347,12 +348,25 @@ public class HurricaneReliefApp {
             System.out.println("You must be available and have a verified background check to claim requests.");
             return false;
         }
+        if (hasActiveAssignment()) {
+            System.out.println("Complete your active assignment before claiming another request.");
+            return false;
+        }
         if (!reliefRequestCatalog.claimRequest(requestId, volunteer)) {
             System.out.println("That request is no longer open.");
             return false;
         }
         System.out.println("Request claimed. Thank you for helping!");
         return true;
+    }
+
+    /**
+     * Checks whether the logged-in volunteer still has a claimed request that is not finished.
+     * A volunteer must complete that assignment before claiming another request.
+     * @return true when the volunteer has an assigned or in-progress request
+     */
+    public boolean hasActiveAssignment() {
+        return !getMyAssignments().isEmpty();
     }
 
     /**

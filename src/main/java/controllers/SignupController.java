@@ -12,9 +12,20 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import model.AccountRole;
 import model.HurricaneReliefApp.RegistrationResult;
+import model.PasswordRules;
 import techvengers_hurricane.App;
 
+/**
+ * Handles the create account screen. New passwords must meet {@link PasswordRules}.
+ * @author Team Tech-vengers
+ * @author nate sheffield
+ */
 public class SignupController {
+    /**
+     * Creates the controller; JavaFX calls this when loading the FXML.
+     */
+    public SignupController() { }
+
     @FXML private TextField firstNameField;
     @FXML private TextField lastNameField;
     @FXML private TextField usernameField;
@@ -37,6 +48,11 @@ public class SignupController {
         volunteerFields.managedProperty().bind(volunteerFields.visibleProperty());
     }
 
+    /**
+     * Checks the form and creates the account. A password that does not meet the
+     * password rules is refused with a red message until the user fixes it.
+     * @throws IOException if the login screen cannot be loaded after the account is created
+     */
     @FXML
     private void createAccount() throws IOException {
         String firstName = firstNameField.getText().trim();
@@ -49,6 +65,12 @@ public class SignupController {
         if (firstName.isEmpty() || lastName.isEmpty() || username.isEmpty()
                 || email.isEmpty() || password.isBlank() || selectedRole == null) {
             errorLabel.setText("Enter your name, username, email, and password, and choose an account type.");
+            return;
+        }
+
+        if (!PasswordRules.isValid(password)) {
+            errorLabel.setText(PasswordRules.MESSAGE);
+            passwordField.requestFocus();
             return;
         }
 

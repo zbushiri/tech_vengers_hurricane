@@ -60,7 +60,7 @@ public class UserBehaviorTest {
 
     /** A valid verification method verifies a user. */
     @Test public void validVerificationMethodVerifiesUser() {
-        assertTrue(user.verifyIdentity(VerificationMethod.ONE_TIME_PASSWORD));
+        assertTrue(user.verifyIdentity(VerificationMethod.ONE_TIME_PASSCODE));
         assertEquals(VerificationStatus.VERIFIED, user.getVerificationStatus());
     }
 

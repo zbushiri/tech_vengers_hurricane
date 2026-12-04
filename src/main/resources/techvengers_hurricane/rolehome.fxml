@@ -20,6 +20,7 @@
     <stylesheets>
         <URL value="@theme.css" />
         <URL value="@rolehome.css" />
+        <URL value="@pages.css" />
     </stylesheets>
     <left>
         <fx:include source="sidebar.fxml" />

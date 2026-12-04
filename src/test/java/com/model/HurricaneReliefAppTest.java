@@ -537,6 +537,26 @@ public class HurricaneReliefAppTest {
         assertTrue(app.claimRequest(request.getRequestId()));
     }
 
+    // A volunteer with an active assignment must finish it before claiming another request. @author nate sheffield
+    @Test
+    public void volunteerWithActiveAssignmentCannotClaimAnother() {
+        app.login("eparker", "parker2026");
+        ReliefRequest second = app.submitHouseholdRequest(RequestType.FOOD, "Out of water",
+                NEIGHBOR, family(1), List.of(), "");
+        app.logout();
+        assertNotNull(second);
+        claimedByRosa(householdRequest());
+        assertTrue(app.hasActiveAssignment());
+        assertFalse(app.claimRequest(second.getRequestId()));
+        assertNull(second.getAssignedVolunteer());
+    }
+
+    // Existing accounts with passwords that miss the new rules can still log in. @author nate sheffield
+    @Test
+    public void oldWeakPasswordStillLogsIn() {
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+    }
+
     @Test
     public void claimedRequestIsAssignedToTheVolunteer() {
         ReliefRequest request = claimedByRosa(householdRequest());
