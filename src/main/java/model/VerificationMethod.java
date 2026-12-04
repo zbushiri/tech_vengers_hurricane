@@ -12,9 +12,9 @@ public enum VerificationMethod {
     /**
      * A one time code sent to the user.
      */
-    ONE_TIME_PASSWORD,
+    ONE_TIME_PASSCODE,
     /**
      * An outside verification service.
      */
-    THIRD_PARTY_VERIFICATION
+    THIRD_PARTY_LINK
 }
