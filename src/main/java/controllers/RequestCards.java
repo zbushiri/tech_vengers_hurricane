@@ -31,14 +31,28 @@ final class RequestCards {
         PriorityLevel level = request.getPriority();
         String priority = level == null ? "Medium" : level.name().charAt(0) + level.name().substring(1).toLowerCase();
         boolean urgent = level == PriorityLevel.HIGH || level == PriorityLevel.CRITICAL;
-        HBox label = new HBox(10, Pages.pill(priority + " priority", urgent ? "alert" : "gold"),
-                Pages.label(Pages.requester(request) + " · " + subtitle, "rh-muted"));
+        HBox label = new HBox(10, Pages.label(Pages.requester(request) + " · " + subtitle, "rh-muted"));
         label.setAlignment(Pos.CENTER_LEFT);
+        HBox title = new HBox(10, Pages.label(Pages.typeName(request.getType()), "pg-h2"),
+                Pages.pill(priority + " priority", urgent ? "alert" : "gold"));
+        title.setAlignment(Pos.CENTER_LEFT);
 
         GridPane facts = new GridPane();
         facts.setHgap(40);
-        facts.add(fact("HOUSEHOLD", Pages.household(request)), 0, 0);
-        facts.add(fact("MEDICAL NEEDS", Pages.medical(request)), 1, 0);
+        boolean hasHouseholdDetails = request.getNumberOfPeopleNeeded() > 0
+                || request.getNumberOfAnimals() > 0
+                || (request.getAnimalNotes() != null && !request.getAnimalNotes().isBlank());
+        String medicalNeeds = request.getMedicalNeeds();
+        boolean hasMedicalNeeds = medicalNeeds != null && !medicalNeeds.isBlank();
+        int factColumn = 0;
+        if (hasHouseholdDetails) {
+            facts.add(Pages.label(Pages.household(request), "rh-value"), factColumn++, 0);
+        }
+        if (hasMedicalNeeds) {
+            facts.add(Pages.label(medicalNeeds, "rh-value"), factColumn, 0);
+        }
+        facts.setVisible(hasHouseholdDetails || hasMedicalNeeds);
+        facts.setManaged(hasHouseholdDetails || hasMedicalNeeds);
 
         VBox reason = new VBox(3, Pages.label("Resident description", "rh-value"), Pages.label(Pages.story(request), "rh-muted"));
         reason.getStyleClass().add("pg-note-box");
@@ -46,12 +60,10 @@ final class RequestCards {
         GridPane review = new GridPane();
         review.setHgap(30);
         review.setVgap(10);
+        review.add(fact("STATUS", Pages.statusName(request.getStatus())), 0, 3);
         review.add(fact("PHONE", Pages.phone(request)), 0, 0);
         review.add(fact("SUBMITTED", Pages.when(request.getDateSubmitted())), 1, 0);
-        review.add(fact("PICKUP LOCATION", request.getLocation()), 0, 1, 2, 1);
         review.add(fact("REQUEST TYPE", Pages.typeName(request.getType())), 0, 2);
-        review.add(fact("HOUSEHOLD", Pages.household(request)), 1, 2);
-        review.add(fact("STATUS", Pages.statusName(request.getStatus())), 0, 3);
         review.getStyleClass().add("pg-review");
         review.setVisible(false);
         review.setManaged(false);
@@ -67,8 +79,7 @@ final class RequestCards {
         javafx.scene.layout.FlowPane buttons = new javafx.scene.layout.FlowPane(10, 10, toggle);
         buttons.getChildren().addAll(actions);
 
-        VBox card = Pages.card(label, Pages.label(Pages.typeName(request.getType()), "pg-h2"),
-                Pages.label(request.getLocation(), "rh-muted"), facts, reason, review);
+        VBox card = Pages.card(label, title, Pages.label(request.getLocation(), "rh-muted"), facts, reason, review);
         card.getChildren().addAll(extras);
         card.getChildren().add(buttons);
         card.setSpacing(10);
