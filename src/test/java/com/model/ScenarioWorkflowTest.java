@@ -74,10 +74,10 @@ public class ScenarioWorkflowTest {
         assertEquals("Buddy", r.getPets().get(0).name());
     }
 
-    @Test public void sevenRequestsRecommendNearbyTransportationWithExplanation() {
+    @Test public void openRequestsRecommendNearbyTransportationWithExplanation() {
         ReliefRequest r = createHousehold(); assertTrue(app.login("rosadelgado", "rosa2026"));
         List<RequestRecommendation> recommendations = app.getRecommendedRequests();
-        assertEquals(7, recommendations.size()); assertSame(r, recommendations.get(0).request());
+        assertEquals(10, recommendations.size()); assertSame(r, recommendations.get(0).request());
         assertTrue(recommendations.get(0).recommended());
         assertTrue(recommendations.get(0).explanation().contains("transportation"));
         assertTrue(recommendations.get(0).explanation().contains("driving miles"));

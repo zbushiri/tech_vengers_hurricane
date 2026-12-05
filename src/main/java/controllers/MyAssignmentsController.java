@@ -57,11 +57,11 @@ public class MyAssignmentsController extends PageController {
                 "Start the work, check in shelter-bound households, then mark complete",
                 Pages.pill("● On assignment", "green")));
         if (mine.isEmpty()) {
-            Button open = new Button("Open requests");
+            Button open = new Button("Requests");
             open.getStyleClass().add("rh-btn-primary");
             open.setOnAction(e -> Pages.go("openrequests"));
             list.getChildren().add(RequestCards.empty("No assignments yet",
-                    "Claim a request from Open requests to see it here.", open));
+                    "Claim a request from Requests to see it here.", open));
             return;
         }
         for (ReliefRequest request : mine) {

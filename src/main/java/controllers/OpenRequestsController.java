@@ -26,7 +26,7 @@ import techvengers_hurricane.App;
 public class OpenRequestsController extends PageController {
     /** Red notice shown when the volunteer must finish an active assignment first. */
     static final String ACTIVE_ASSIGNMENT_NOTICE =
-            "You can't claim a new request until you complete your active assignment. Finish it in My assignments first.";
+            "You can't claim a new request until you complete your active assignment. Finish it in My Assignments first.";
 
     private final VBox list = new VBox(18);
     private final Label activeNotice = Pages.label(ACTIVE_ASSIGNMENT_NOTICE, "pg-claim-locked");
@@ -73,14 +73,16 @@ public class OpenRequestsController extends PageController {
         activeNotice.setVisible(busy);
         activeNotice.setManaged(busy);
         List<ReliefRequest> open = new ArrayList<>(Pages.app().getOpenRequestsForVolunteers());
-        open.sort(Comparator.comparing(ReliefRequest::getPriority).reversed()
-                .thenComparingDouble(request -> milesAway.getOrDefault(request.getRequestId(), Double.MAX_VALUE)));
+        // Most urgent first; requests with the same priority are ordered by distance.
+        open.sort(Comparator.comparing((ReliefRequest request) -> request.getPriority() == null
+                        ? 0 : request.getPriority().ordinal()).reversed()
+                .thenComparing(request -> milesAway.getOrDefault(request.getRequestId(), Double.MAX_VALUE)));
         VolunteerProfile me = Pages.user() == null ? null : Pages.user().getVolunteerProfile();
         boolean available = me != null && me.canClaimRequests();
         list.getChildren().add(RequestCards.summary(
                 open.isEmpty() ? "No resident requests available"
                         : open.size() + (open.size() == 1 ? " resident request available" : " resident requests available"),
-                distancesLoaded ? "Highest priority first, then closest" : "Finding distances from your location...",
+                distancesLoaded ? "High priority first, then closest to you" : "Finding distances from your location...",
                 busy ? Pages.pill("Active assignment in progress", "alert") :
                 Pages.pill(available ? "● Available for assignments" : "Not available to claim", available ? "green" : "gold")));
         if (open.isEmpty()) {
@@ -100,8 +102,8 @@ public class OpenRequestsController extends PageController {
                 if (Pages.app().claimRequest(request.getRequestId())) {
                     if (Pages.save()) {
                         RequestCards.say(message, request.requiresShelterCheckIn()
-                                ? "Request claimed. Choose a shelter in My assignments."
-                                : "Request claimed. Open My assignments to start work.");
+                                ? "Request claimed. Choose a shelter in My Assignments."
+                                : "Request claimed. Open My Assignments to start work.");
                     }
                 } else if (!Pages.app().hasActiveAssignment()) {
                     RequestCards.say(message, "You must be available and have a verified background check to claim requests.");

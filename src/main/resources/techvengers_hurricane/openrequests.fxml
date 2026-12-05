@@ -22,7 +22,7 @@
                 <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="rh-header">
                     <VBox>
                         <Label fx:id="eyebrowLabel" styleClass="rh-eyebrow" />
-                        <Label fx:id="titleLabel" text="Open requests" styleClass="rh-title" />
+                        <Label fx:id="titleLabel" text="Requests" styleClass="rh-title" />
                     </VBox>
                     <Region HBox.hgrow="ALWAYS" />
                     <Button fx:id="headerButton" visible="false" managed="false" styleClass="rh-btn-primary" />

@@ -148,15 +148,15 @@ public class ReliefRequest {
     }
 
     /**
-     * Medical needs, medical requests and hazards start at HIGH; shelter and food start at MEDIUM.
-     * Other requests start at LOW. Large groups move up one level.
+     * Medical needs, medical requests and hazards start at HIGH; transportation, shelter and food
+     * start at MEDIUM. Supplies and other requests start at LOW. Large groups move up one level.
      * @return calculated urgency, raised for medical needs and groups of at least LARGE_GROUP_SIZE
      */
     public PriorityLevel calculatePriority() {
         PriorityLevel level;
         if ((medicalNeeds != null && !medicalNeeds.isBlank()) || type == RequestType.MEDICAL || type == RequestType.HAZARD) {
             level = PriorityLevel.HIGH;
-        } else if (type == RequestType.SHELTER || type == RequestType.FOOD) {
+        } else if (type == RequestType.TRANSPORTATION || type == RequestType.SHELTER || type == RequestType.FOOD) {
             level = PriorityLevel.MEDIUM;
         } else {
             level = PriorityLevel.LOW;
@@ -669,5 +669,3 @@ public class ReliefRequest {
                 '}';
     }
 }
-
-

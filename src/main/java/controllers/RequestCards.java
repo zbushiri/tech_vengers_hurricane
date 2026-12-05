@@ -13,7 +13,7 @@ import model.PriorityLevel;
 import model.ReliefRequest;
 
 /**
- * Builds the request cards that volunteers see on Open requests and My assignments.
+ * Builds the request cards that volunteers see on Requests and My Assignments.
  * @author nate sheffield
  */
 final class RequestCards {
@@ -82,9 +82,12 @@ final class RequestCards {
         javafx.scene.layout.FlowPane buttons = new javafx.scene.layout.FlowPane(10, 10, toggle);
         buttons.getChildren().addAll(actions);
 
-        VBox card = Pages.card(Pages.pill(Pages.statusName(request.getStatus()),
-                Pages.statusTone(request.getStatus())), label, title,
-                Pages.label(address, "rh-muted"), facts, reason, review);
+        VBox card = Pages.card(label, title, Pages.label(address, "rh-muted"), facts, reason, review);
+        // Every listed request is submitted, so only show a status pill once it has moved past that.
+        if (request.getStatus() != model.RequestStatus.SUBMITTED) {
+            card.getChildren().add(0, Pages.pill(Pages.statusName(request.getStatus()),
+                    Pages.statusTone(request.getStatus())));
+        }
         card.getChildren().addAll(extras);
         card.getChildren().add(buttons);
         card.setSpacing(10);
