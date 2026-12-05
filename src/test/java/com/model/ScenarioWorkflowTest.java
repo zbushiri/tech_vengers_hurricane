@@ -169,6 +169,163 @@ public class ScenarioWorkflowTest {
             assertTrue("Missing " + expected, text.contains(expected));
     }
 
+    @Test public void residentProvidedEmailOrPhoneIsUsedForTheVolunteerTripSheet() throws Exception {
+        String home = "25 Calhoun Street, Charleston, SC 29401";
+        assertTrue(app.createAccount("Sample", "Resident", "account@example.com", "803-555-0141", home,
+                "contactresident", "Test!Password1", new ArrayList<>(List.of(AccountRole.RESIDENT)), home));
+        assertTrue(app.login("contactresident", "Test!Password1"));
+        List<Person> household = List.of(new Person("Sample", "Resident", 34, new ArrayList<>()));
+
+        assertNull(app.submitHouseholdRequest(RequestType.FOOD, "Need food", home, household, List.of(), "", "", ""));
+        assertNull(app.submitHouseholdRequest(RequestType.FOOD, "Need food", home, household, List.of(), "", "", "invalid"));
+        ReliefRequest emailOnly = app.submitHouseholdRequest(RequestType.FOOD, "Need food", home,
+                household, List.of(), "", "", "request@example.com");
+        assertNotNull(emailOnly);
+        ReliefRequest phoneOnly = app.submitHouseholdRequest(RequestType.SUPPLIES, "Need supplies", home,
+                household, List.of(), "", "803-555-0145", "");
+        assertNotNull(phoneOnly);
+        app.logout();
+
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+        Path exports = Files.createTempDirectory("resident-contact");
+        assertTrue(app.claimRequest(emailOnly.getRequestId()));
+        assertFalse(app.canEditRequest(emailOnly));
+        var byEmail = app.exportTripSheetPdf(emailOnly.getRequestId(), exports);
+        assertEquals(new TripContact("Sample Resident", "", "request@example.com"), byEmail.request().getTripContact());
+        try (var pdf = org.apache.pdfbox.Loader.loadPDF(byEmail.file().toFile())) {
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("request@example.com"));
+            assertFalse(text.contains("803-555-0141"));
+            assertFalse(text.contains("account@example.com"));
+        }
+
+        assertTrue(app.completeRequest(emailOnly.getRequestId()));
+        assertTrue(app.claimRequest(phoneOnly.getRequestId()));
+        var byPhone = app.exportTripSheetPdf(phoneOnly.getRequestId(), exports);
+        assertEquals(new TripContact("Sample Resident", "803-555-0145", ""), byPhone.request().getTripContact());
+        try (var pdf = org.apache.pdfbox.Loader.loadPDF(byPhone.file().toFile())) {
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("803-555-0145"));
+            assertFalse(text.contains("account@example.com"));
+        }
+    }
+
+    @Test public void legacyServiceTripPreservesContactAndCountsAfterReload() throws Exception {
+        ReliefRequest request = createHousehold();
+        request.setType(RequestType.FOOD);
+        request.setSubmittedBy(null);
+        request.setDescription("Food delivery needed.\n  Phone: 803-555-0177");
+        request.setFamilyMembers(List.of());
+        request.setPets(List.of());
+        request.setNumberOfAnimals(1);
+        request.setAnimalNotes("One dog traveling");
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+        assertTrue(app.claimRequest(request.getRequestId()));
+        Path exportFolder = Files.createTempDirectory("legacy-trip-details");
+
+        var first = app.exportTripSheetPdf(request.getRequestId(), exportFolder);
+        try (var pdf = org.apache.pdfbox.Loader.loadPDF(first.file().toFile())) {
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("Callback phone"));
+            assertTrue(text.contains("803-555-0177"));
+            assertTrue(text.contains("3 people without saved names"));
+            assertTrue(text.contains("1 pet without saved details"));
+            assertTrue(text.contains("One dog traveling"));
+            assertEquals(text.indexOf("803-555-0177"), text.lastIndexOf("803-555-0177"));
+        }
+
+        var contact = new TripContact("", "803-555-0177", "");
+        assertTrue(app.saveData());
+        assertTrue(request.getFamilyMembers().isEmpty());
+        assertEquals(1, request.getNumberOfAnimals());
+
+        UserList.getInstance().getUsers().clear();
+        ShelterList.getInstance().getShelters().clear();
+        ReliefRequestCatalog.getInstance().getRequests().clear();
+        var reloaded = new HurricaneReliefApp(routes);
+        reloaded.initialize();
+        assertTrue(reloaded.login("rosadelgado", "rosa2026"));
+        ReliefRequest restored = ReliefRequestCatalog.getInstance().getRequest(request.getRequestId());
+        assertEquals(contact, restored.getTripContact());
+        assertEquals(1, restored.getNumberOfAnimals());
+        assertEquals("One dog traveling", restored.getAnimalNotes());
+
+        assertFalse(reloaded.canEditRequest(restored));
+        var exported = reloaded.exportTripSheetPdf(restored.getRequestId(), exportFolder);
+        try (var pdf = org.apache.pdfbox.Loader.loadPDF(exported.file().toFile())) {
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("803-555-0177"));
+            assertTrue(text.contains("3 people without saved names"));
+            assertTrue(text.contains("1 pet without saved details"));
+            assertEquals(text.indexOf("803-555-0177"), text.lastIndexOf("803-555-0177"));
+        }
+    }
+
+    @Test public void tripSheetExportsLegacyAssignmentWhenRoutesAreUnavailable() throws IOException {
+        ReliefRequest request = createHousehold();
+        Shelter shelter = assign(request);
+        request.setSubmittedBy(null);
+        request.setFamilyMembers(List.of());
+        HurricaneReliefApp offline = new HurricaneReliefApp((from, to) -> {
+            throw new IOException("Routing unavailable");
+        });
+        assertTrue(offline.login("rosadelgado", "rosa2026"));
+        String text = Files.readString(offline.exportTripSheet(request.getRequestId(), data.resolve("trip-sheets")));
+        assertTrue(text.contains("3 people without saved names"));
+        assertTrue(text.contains("Contact: unavailable"));
+        assertTrue(text.contains("Directions unavailable"));
+        assertTrue(text.contains(shelter.getAddress()));
+    }
+
+    @Test public void volunteerPdfContainsStopsAndPaginatesLongDirections() throws IOException {
+        ReliefRequest request = createHousehold();
+        Shelter shelter = assign(request);
+        List<String> directions = java.util.stream.IntStream.rangeClosed(1, 32)
+                .mapToObj(i -> "Continue along the marked road to checkpoint " + i).toList();
+        HurricaneReliefApp appWithLongRoute = new HurricaneReliefApp(
+                (from, to) -> new RoutePlan(4200, directions));
+        assertTrue(appWithLongRoute.login("rosadelgado", "rosa2026"));
+        var export = appWithLongRoute.exportTripSheetPdf(request.getRequestId(),
+                Files.createTempDirectory("relief-pdf-preview"));
+        assertTrue(export.file().toString().endsWith(".pdf"));
+        try (var document = org.apache.pdfbox.Loader.loadPDF(export.file().toFile())) {
+            assertTrue(document.getNumberOfPages() > 1);
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(document);
+            assertTrue(text.contains("Volunteer trip sheet"));
+            assertTrue(text.contains(shelter.getAddress()));
+            assertTrue(text.contains("Buddy (dog)"));
+            assertTrue(text.contains("Pickup to shelter"));
+            assertTrue(text.contains("checkpoint 32"));
+        }
+    }
+
+    @Test public void servicePdfUsesLabeledDefaultWhenVolunteerHasNoAddress() throws IOException {
+        ReliefRequest request = createHousehold();
+        request.setType(RequestType.FOOD);
+        request.setDescription("Groceries needed.\nPhone: 803-555-0186");
+        HurricaneReliefApp serviceApp = new HurricaneReliefApp((from, to) -> {
+            assertEquals(HurricaneReliefApp.DEFAULT_DEPARTURE_ADDRESS, from.toString());
+            assertEquals(request.getLocation(), to.toString());
+            return new RoutePlan(950, List.of("Continue to the service address"));
+        });
+        assertTrue(serviceApp.login("rosadelgado", "rosa2026"));
+        User volunteer = serviceApp.getCurrentUser();
+        volunteer.setAddress("");
+        volunteer.setLastKnownLocation("");
+        assertTrue(serviceApp.claimRequest(request.getRequestId()));
+        var export = serviceApp.exportTripSheetPdf(request.getRequestId(),
+                Files.createTempDirectory("relief-service-preview"));
+        assertTrue(export.departureAddress().contains("USC default"));
+        try (var pdf = org.apache.pdfbox.Loader.loadPDF(export.file().toFile())) {
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("Service address"));
+            assertTrue(text.contains("803-555-0186"));
+            assertFalse(text.contains("803-555-0142"));
+            assertTrue(text.contains("USC default"));
+            assertTrue(text.contains("Continue to the service address"));
+        }
+    }
+
     @Test public void datesDoNotShiftToPreviousDayInEasternTime() {
         java.util.TimeZone old = java.util.TimeZone.getDefault();
         try { java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"));
