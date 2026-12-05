@@ -9,7 +9,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -33,7 +32,8 @@ public class MapTools implements RoutingService {
     private final String apiKey = getApiKey();
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
-    private final HashMap<String, Coordinates> savedCoordinates = new HashMap<>();
+    private final java.util.concurrent.ConcurrentMap<String, Coordinates> savedCoordinates =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, RoutePlan> savedRoutes = new java.util.HashMap<>();
 
     private MapTools() {
@@ -206,25 +206,44 @@ public class MapTools implements RoutingService {
         String key = from + " -> " + to;
         if (savedRoutes.containsKey(key)) return savedRoutes.get(key);
         try {
-            JsonNode data = getRoute(getCoordinates(from), getCoordinates(to));
-            double meters = data.path("summary").path("distance").asDouble(-1);
-            ArrayList<String> instructions = new ArrayList<>();
-            for (JsonNode segment : data.path("segments")) {
-                for (JsonNode step : segment.path("steps")) {
-                    String instruction = step.path("instruction").asText("");
-                    if (!instruction.isBlank()) instructions.add(instruction);
-                }
-            }
-            if (meters < 0 || instructions.isEmpty()) throw new IOException("Route response is missing distance or directions.");
-            RoutePlan plan = new RoutePlan(meters, instructions);
-            savedRoutes.put(key, plan);
-            return plan;
-        } catch (InterruptedException e) {
+            return routeFromCoordinates(key, getCoordinates(from), to);
+        } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new IOException("Routing interrupted.", e);
-        } catch (IllegalStateException e) {
-            throw new IOException(e.getMessage(), e);
+            throw new IOException("Routing interrupted.", interrupted);
+        } catch (IllegalStateException failure) {
+            throw new IOException(failure.getMessage(), failure);
         }
+    }
+
+    public synchronized RoutePlan routeFromDevice(Coordinates from, Address to) throws IOException {
+        requirePostalAddress(to);
+        try {
+            return routeFromCoordinates("device:" + from.getLatitude() + "," + from.getLongitude() + " -> " + to, from, to);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Routing interrupted.", interrupted);
+        } catch (IllegalStateException failure) {
+            throw new IOException(failure.getMessage(), failure);
+        }
+    }
+
+    private RoutePlan routeFromCoordinates(String key, Coordinates from, Address to)
+            throws IOException, InterruptedException {
+        RoutePlan cached = savedRoutes.get(key);
+        if (cached != null) return cached;
+        JsonNode data = getRoute(from, getCoordinates(to));
+        double meters = data.path("summary").path("distance").asDouble(-1);
+        ArrayList<String> instructions = new ArrayList<>();
+        for (JsonNode segment : data.path("segments")) {
+            for (JsonNode step : segment.path("steps")) {
+                String instruction = step.path("instruction").asText("");
+                if (!instruction.isBlank()) instructions.add(instruction);
+            }
+        }
+        if (meters < 0 || instructions.isEmpty()) throw new IOException("Route response is missing distance or directions.");
+        RoutePlan plan = new RoutePlan(meters, instructions);
+        savedRoutes.put(key, plan);
+        return plan;
     }
     /**
      * Validates that the provided address is a valid postal address.
@@ -358,24 +377,38 @@ public class MapTools implements RoutingService {
     public DrivingRoute getRouteForMode(Address startingAddress, Address endingAddress,
             String profile) throws IOException, InterruptedException {
 
+        return getRouteForMode(new MapLocation(startingAddress, getCoordinates(startingAddress)),
+                endingAddress, profile);
+    }
+
+    public DrivingRoute getDeviceRoute(Coordinates start, Address end, String profile)
+            throws IOException, InterruptedException {
+        return getRouteForMode(new MapLocation(null, start), end, profile);
+    }
+
+    private DrivingRoute getRouteForMode(MapLocation startingLocation, Address endingAddress, String profile)
+            throws IOException, InterruptedException {
         if (!profile.equals("driving-car") && !profile.equals("foot-walking")
                 && !profile.equals("cycling-regular")) {
             throw new IllegalArgumentException("Unknown travel mode.");
         }
-
-        Coordinates startCoordinates = getCoordinates(startingAddress);
+        Coordinates startCoordinates = startingLocation.getCoordinates();
         Coordinates endCoordinates = getCoordinates(endingAddress);
 
-        ArrayList<Coordinates> routePoints = getRoutePoints(
-                startCoordinates,
-                endCoordinates,
-                profile
-        );
+        JsonNode feature = getRouteFeature(startCoordinates, endCoordinates, profile);
+        ArrayList<Coordinates> routePoints = new ArrayList<>();
+        for (JsonNode point : feature.path("geometry").path("coordinates")) {
+            routePoints.add(new Coordinates(point.get(1).asDouble(), point.get(0).asDouble()));
+        }
+        if (routePoints.isEmpty()) throw new IOException("Route response contains no map coordinates.");
 
-        MapLocation startingLocation = new MapLocation(
-                startingAddress,
-                startCoordinates
-        );
+        ArrayList<String> instructions = new ArrayList<>();
+        for (JsonNode segment : feature.path("properties").path("segments")) {
+            for (JsonNode step : segment.path("steps")) {
+                String instruction = step.path("instruction").asText("");
+                if (!instruction.isBlank()) instructions.add(instruction);
+            }
+        }
 
         MapLocation endingLocation = new MapLocation(
                 endingAddress,
@@ -385,7 +418,8 @@ public class MapTools implements RoutingService {
         return new DrivingRoute(
                 startingLocation,
                 endingLocation,
-                routePoints
+                routePoints, instructions, feature.path("properties").path("summary")
+                        .path("duration").asDouble(Double.NaN)
         );
     }
 
@@ -398,7 +432,7 @@ public class MapTools implements RoutingService {
      * @throws InterruptedException if the network operation is interrupted
      * @throws IllegalStateException if the API key is not set
      */
-    private ArrayList<Coordinates> getRoutePoints(Coordinates start, Coordinates end,
+    private JsonNode getRouteFeature(Coordinates start, Coordinates end,
             String profile
     ) throws IOException, InterruptedException {
 
@@ -426,23 +460,7 @@ public class MapTools implements RoutingService {
             throw new IOException("Could not get the driving route.");
         }
 
-        JsonNode points = objectMapper
-                .readTree(response.body())
-                .path("features")
-                .path(0)
-                .path("geometry")
-                .path("coordinates");
-
-        ArrayList<Coordinates> routePoints = new ArrayList<>();
-
-        for (JsonNode point : points) {
-            double longitude = point.get(0).asDouble();
-            double latitude = point.get(1).asDouble();
-
-            routePoints.add(new Coordinates(latitude, longitude));
-        }
-
-        return routePoints;
+        return objectMapper.readTree(response.body()).path("features").path(0);
     }
 
     /**

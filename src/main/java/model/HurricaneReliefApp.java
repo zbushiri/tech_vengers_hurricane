@@ -557,6 +557,21 @@ public class HurricaneReliefApp {
      */
     public ReliefRequest submitHouseholdRequest(RequestType type, String description, String location,
             List<Person> people, List<Pet> pets, String medicalNeeds) {
+        return submitHouseholdRequest(type, description, location, people, pets, medicalNeeds, null);
+    }
+
+    /** Submits a request using an email or callback number supplied by the resident. */
+    public synchronized ReliefRequest submitHouseholdRequest(RequestType type, String description, String location,
+            List<Person> people, List<Pet> pets, String medicalNeeds, String phone, String email) {
+        User resident = currentUser;
+        if (resident == null) return null;
+        TripContact contact = TripContact.fromAccount(resident, phone, email);
+        if (!contact.hasContactMethod() || !contact.hasValidEmail()) return null;
+        return submitHouseholdRequest(type, description, location, people, pets, medicalNeeds, contact);
+    }
+
+    private ReliefRequest submitHouseholdRequest(RequestType type, String description, String location,
+            List<Person> people, List<Pet> pets, String medicalNeeds, TripContact contact) {
         if (currentUser == null || type == null || description == null || description.isBlank()
                 || location == null || !validAddress(location) || people == null || people.isEmpty() || pets == null
                 || people.stream().anyMatch(p -> p == null || p.getAge() < 0 || p.getAge() > 120
@@ -566,6 +581,7 @@ public class HurricaneReliefApp {
         request.setFamilyMembers(people);
         request.setPets(pets);
         request.setMedicalNeeds(medicalNeeds);
+        request.setTripContact(contact);
         request.setForHurricane(getActiveHurricane());
         currentUser.setAssociatedPeople(new ArrayList<>(people));
         currentUser.submitReliefRequest(request);

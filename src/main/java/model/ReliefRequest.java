@@ -28,6 +28,7 @@ public class ReliefRequest {
     private HurricaneEvent forHurricane;
     private VolunteerProfile assignedVolunteer;
     private User submittedBy;
+    private TripContact tripContact;
     private java.util.List<Person> familyMembers = new java.util.ArrayList<>();
     private java.util.List<Pet> pets = new java.util.ArrayList<>();
     private String medicalNeeds = "";
@@ -57,7 +58,8 @@ public class ReliefRequest {
         setAssignedVolunteer(request.getAssignedVolunteer());
         setSubmittedBy(request.getSubmittedBy());
         setFamilyMembers(request.getFamilyMembers());
-        setPets(request.getPets());
+        restorePets(request.getPets());
+        tripContact = request.tripContact;
         setMedicalNeeds(request.getMedicalNeeds());
         setDestinationShelterId(request.getDestinationShelterId());
         // setMedicalNeeds recalculates priority, so the copied priority is restored last.
@@ -234,7 +236,7 @@ public class ReliefRequest {
      * @param animals accompanying pets; updates the legacy animal count and notes
      */
     public void setPets(java.util.List<Pet> animals) {
-        pets = new java.util.ArrayList<>(animals);
+        restorePets(animals);
         numberOfAnimals = pets.size();
         animalNotes = pets.stream().map(pet -> pet.name() + " (" + pet.species() + ")")
                 .collect(java.util.stream.Collectors.joining(", "));
@@ -271,6 +273,42 @@ public class ReliefRequest {
         status = RequestStatus.SUBMITTED;
         volunteer.setAvailability(AvailabilityStatus.AVAILABLE);
         return true;
+    }
+
+    void restorePets(java.util.List<Pet> animals) {
+        pets = new java.util.ArrayList<>(animals);
+    }
+
+    public TripContact getTripContact() {
+        if (tripContact != null) return tripContact;
+        String callback = "";
+        if (description != null) {
+            for (String line : description.split("\\R")) {
+                String entered = legacyPhoneLine(line);
+                if (!entered.isBlank()) callback = entered;
+            }
+        }
+        if (submittedBy == null) return new TripContact("", callback, "");
+        return TripContact.fromAccount(submittedBy, callback.isBlank() ? submittedBy.getPhoneNumber() : callback,
+                submittedBy.getEmail());
+    }
+
+    public String getCallbackPhone() { return getTripContact().phone(); }
+
+    public void setTripContact(TripContact contact) { tripContact = contact; }
+
+    TripContact savedTripContact() { return tripContact; }
+
+    public String getAssignmentNotes() {
+        if (description == null) return "";
+        return java.util.Arrays.stream(description.split("\\R", -1))
+                .filter(line -> legacyPhoneLine(line).isBlank())
+                .collect(java.util.stream.Collectors.joining("\n")).strip();
+    }
+
+    private static String legacyPhoneLine(String line) {
+        String text = line.strip();
+        return text.regionMatches(true, 0, "Phone:", 0, 6) ? text.substring(6).strip() : "";
     }
 
     public boolean hasOpenOriginal() {

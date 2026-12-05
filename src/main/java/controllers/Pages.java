@@ -292,15 +292,13 @@ public final class Pages {
     }
 
     /**
-     * Phone number saved on the request as a "Phone:" detail line.
+     * Callback number for the request, with support for older records.
      * @param request the request
      * @return the phone, or "Not provided"
      */
     static String phone(ReliefRequest request) {
-        for (String line : lines(request)) {
-            if (line.startsWith("Phone: ")) return line.substring(7);
-        }
-        return "Not provided";
+        String phone = request.getCallbackPhone();
+        return phone == null || phone.isBlank() ? "Not provided" : phone;
     }
 
     /**
@@ -308,22 +306,7 @@ public final class Pages {
      * @param request the request
      * @return the text
      */
-    static String story(ReliefRequest request) {
-        List<String> kept = new ArrayList<>();
-        for (String line : lines(request)) {
-            if (!line.startsWith("Phone: ")) kept.add(line);
-        }
-        return String.join("\n", kept);
-    }
-    /**
-     * Splits the description into lines.
-     * @param request the request
-     * @return the lines
-     */
-    private static List<String> lines(ReliefRequest request) {
-        String text = request.getDescription();
-        return text == null ? List.of() : List.of(text.split("\n"));
-    }
+    static String story(ReliefRequest request) { return request.getAssignmentNotes(); }
 
     /**
      * All shelters loaded from the JSON data.

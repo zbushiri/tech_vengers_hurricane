@@ -348,6 +348,9 @@ public class DataWriter extends DataConstants {
         json.put("familyMembers", peopleJSON(request.getFamilyMembers()));
         json.put(REQUEST_PETS, petsJSON(request.getPets()));
         json.put("medicalNeeds", request.getMedicalNeeds());
+        TripContact contact = request.savedTripContact();
+        if (contact != null) json.put("tripContact", Map.of(
+                "name", contact.name(), "phone", contact.phone(), "email", contact.email()));
         json.put("destinationShelterId", request.getDestinationShelterId() == null ? null : request.getDestinationShelterId().toString());
         json.put(REQUEST_TYPE, enumText(request.getType()));
         json.put(REQUEST_STATUS, enumText(request.getStatus()));

@@ -24,6 +24,7 @@ import model.Person;
 import model.Pet;
 import model.ReliefRequest;
 import model.RequestType;
+import model.TripContact;
 import model.User;
 /**
  * Resident form for a new relief request, also used to edit an open request.
@@ -34,7 +35,7 @@ public class RequestFormController extends PageController {
     /** CSS class that outlines a field in red when it needs to change. */
     private static final String ERROR_STYLE = "pg-input-error";
     private ComboBox<RequestType> typeBox;
-    private TextField pickupField, petsField, medicalField, phoneField;
+    private TextField pickupField, petsField, medicalField, phoneField, emailField;
     private TextArea happenedArea, householdArea;
     private VBox errorBanner;
     private Label errorBody, pickupError;
@@ -75,6 +76,7 @@ public class RequestFormController extends PageController {
         petsField = input("Buddy (dog), Luna (cat), or None");
         medicalField = input("None");
         phoneField = input("(803) 555-0100");
+        emailField = input("you@example.com");
 
         if (editing != null) {
             if (!Pages.formTypes().contains(editing.getType())) typeBox.getItems().add(editing.getType());
@@ -87,11 +89,12 @@ public class RequestFormController extends PageController {
                             ? "None" : editing.getAnimalNotes())
                     : formatPets(editing.getPets()));
             medicalField.setText(editing.getMedicalNeeds());
-            String phone = Pages.phone(editing);
-            phoneField.setText(phone.equals("Not provided") ? "" : phone);
+            phoneField.setText(editing.getTripContact().phone());
+            emailField.setText(editing.getTripContact().email());
         } else if (user != null) {
             pickupField.setText(user.getAddress());
             phoneField.setText(user.getPhoneNumber());
+            emailField.setText(user.getEmail());
         }
 
         errorBody = Pages.label("", "pg-error-body");
@@ -100,7 +103,7 @@ public class RequestFormController extends PageController {
         show(errorBanner, false);
         pickupError = Pages.label("Enter your pickup location.", "pg-error-text");
         show(pickupError, false);
-        for (TextInputControl input : List.of(pickupField, happenedArea, householdArea, petsField, phoneField)) {
+        for (TextInputControl input : List.of(pickupField, happenedArea, householdArea, petsField, phoneField, emailField)) {
             input.textProperty().addListener((o, a, b) -> input.getStyleClass().remove(ERROR_STYLE));
         }
 
@@ -124,7 +127,9 @@ public class RequestFormController extends PageController {
                 field("People traveling * (include yourself; one per line: first name, last name, age)",
                         householdArea),
                 field("Pets traveling", petsField),
-                row(field("Medical needs", medicalField), field("Phone number *", phoneField)),
+                field("Medical needs", medicalField),
+                Pages.label("How should the volunteer contact you? Enter a phone number or email.", "pg-small"),
+                row(field("Callback phone", phoneField), field("Contact email", emailField)),
                 actions);
         card.setSpacing(14);
         card.setMaxWidth(620);
@@ -140,6 +145,7 @@ public class RequestFormController extends PageController {
         clearFieldErrors();
         show(pickupError, false);
         String problem = null;
+        TripContact enteredContact = new TripContact("", phoneField.getText(), emailField.getText());
         if (pickupField.getText().isBlank()) {
             problem = "Enter your pickup location before submitting.";
             pickupField.getStyleClass().add("pg-input-error");
@@ -147,9 +153,12 @@ public class RequestFormController extends PageController {
         } else if (happenedArea.getText().isBlank()) {
             problem = "Tell us what happened before submitting.";
             markError(happenedArea);
-        } else if (phoneField.getText().isBlank()) {
-            problem = "Enter a phone number before submitting.";
+        } else if (!enteredContact.hasContactMethod()) {
+            problem = "Enter a callback phone number or an email address.";
             markError(phoneField);
+        } else if (!enteredContact.hasValidEmail()) {
+            problem = "Enter a valid contact email or leave it blank.";
+            markError(emailField);
         }
         if (problem != null) {
             showError(problem);
@@ -182,13 +191,13 @@ public class RequestFormController extends PageController {
             return;
         }
 
-        String description = happenedArea.getText().trim() + "\nPhone: " + phoneField.getText().trim();
+        String description = happenedArea.getText().trim();
         String medical = medicalField.getText().trim();
         medical = medical.equalsIgnoreCase("none") ? "" : medical;
         ReliefRequest request = pendingSave == null ? editing : pendingSave;
         if (request == null) {
             request = Pages.app().submitHouseholdRequest(typeBox.getValue(), description,
-                    pickupField.getText().trim(), people, pets, medical);
+                    pickupField.getText().trim(), people, pets, medical, enteredContact.phone(), enteredContact.email());
             if (request == null) {
                 showError("Your request could not be submitted. Check the details and try again.");
                 return;
@@ -205,6 +214,8 @@ public class RequestFormController extends PageController {
             request.setNumberOfPeopleNeeded(people.size());
             request.setPets(pets);
             request.setMedicalNeeds(medical);
+            request.setTripContact(new TripContact(request.getTripContact().name(),
+                    enteredContact.phone(), enteredContact.email()));
         }
         pendingSave = request;
         if (!Pages.save()) {
@@ -231,7 +242,7 @@ public class RequestFormController extends PageController {
      * Removes the red outline from every field before the form is checked again.
      */
     private void clearFieldErrors() {
-        for (TextInputControl input : List.of(pickupField, happenedArea, householdArea, petsField, phoneField)) {
+        for (TextInputControl input : List.of(pickupField, happenedArea, householdArea, petsField, phoneField, emailField)) {
             input.getStyleClass().remove(ERROR_STYLE);
         }
     }
@@ -264,7 +275,9 @@ public class RequestFormController extends PageController {
      * @return the field box
      */
     private static VBox field(String text, Node... nodes) {
-        VBox box = new VBox(6, Pages.label(text, "pg-field-label"));
+        Label label = Pages.label(text, "pg-field-label");
+        if (nodes.length > 0) label.setLabelFor(nodes[0]);
+        VBox box = new VBox(6, label);
         box.getChildren().addAll(nodes);
         for (Node node : nodes) {
             if (node instanceof Control control) control.setMaxWidth(Double.MAX_VALUE);
@@ -296,7 +309,7 @@ public class RequestFormController extends PageController {
         node.setManaged(visible);
     }
 
-    static List<Person> parsePeople(String text, List<Person> existingPeople) {
+    private static List<Person> parsePeople(String text, List<Person> existingPeople) {
         if (text == null || text.isBlank()) return List.of();
         Map<PersonKey, List<String>> specialNeedsByPerson = new HashMap<>();
         for (Person person : existingPeople) {
@@ -343,7 +356,7 @@ public class RequestFormController extends PageController {
                 .collect(java.util.stream.Collectors.joining("\n"));
     }
 
-    static List<Pet> parsePets(String text) {
+    private static List<Pet> parsePets(String text) {
         String value = text == null ? "" : text.trim();
         if (value.isBlank() || value.equalsIgnoreCase("none") || value.equals("0")) {
             return List.of();

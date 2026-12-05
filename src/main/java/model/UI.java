@@ -164,9 +164,24 @@ public class UI {
         List<Pet> pets = new ArrayList<>();
         for (int i = 0; i < petCount; i++) pets.add(new Pet(prompt("Pet name: "), prompt("Species (for example dog): ")));
         String medical = prompt("Medical assistance required, or Enter for none: ");
-        ReliefRequest created = app.submitHouseholdRequest(types[typeChoice - 1], description, location, family, pets, medical);
+        User resident = app.getCurrentUser();
+        String phone = requestContact("Callback phone", resident.getPhoneNumber());
+        String email = requestContact("Contact email", resident.getEmail());
+        TripContact contact = new TripContact("", phone, email);
+        if (!contact.hasContactMethod() || !contact.hasValidEmail()) {
+            System.out.println("Enter a callback phone or a valid email address.");
+            return;
+        }
+        ReliefRequest created = app.submitHouseholdRequest(types[typeChoice - 1], description, location, family, pets, medical,
+                contact.phone(), contact.email());
         if (created != null && !saveChanges()) return;
         System.out.println(created == null ? "Request could not be submitted." : "Request submitted: " + created.getRequestId() + " [" + created.getPriority() + "]");
+    }
+
+    private String requestContact(String label, String accountValue) {
+        String value = prompt(label + " (Enter to use your account, - to omit): ");
+        if ("-".equals(value)) return "";
+        return value == null || value.isBlank() ? accountValue : value;
     }
 
     /** Displays recommended requests with explanations and existing assignments.*/
@@ -205,8 +220,9 @@ public class UI {
         request.getPets().forEach(p -> System.out.println("  " + p.name() + " (" + p.species() + ")"));
         System.out.println("Medical assistance: " + request.getMedicalNeeds());
         System.out.println("Notes: " + request.getDescription());
-        if (request.getSubmittedBy() != null) System.out.println("Contact: " + request.getSubmittedBy().getPhoneNumber()
-                + "; " + request.getSubmittedBy().getEmail());
+        TripContact contact = request.getTripContact();
+        if (!contact.phone().isBlank()) System.out.println("Callback phone: " + contact.phone());
+        if (!contact.email().isBlank()) System.out.println("Contact email: " + contact.email());
     }
     /**
      * Displays a list of shelters.

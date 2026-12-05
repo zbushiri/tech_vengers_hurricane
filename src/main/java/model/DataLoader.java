@@ -11,6 +11,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -163,7 +164,14 @@ public class DataLoader extends DataConstants {
                 User assigned = users.getUser(text(row, REQUEST_ASSIGNED_VOLUNTEER));
                 if (assigned != null) request.setAssignedVolunteer(assigned.getVolunteerProfile());
                 request.setFamilyMembers(people(row.path("familyMembers")));
-                if (row.path(REQUEST_PETS).isArray()) request.setPets(pets(row.path(REQUEST_PETS)));
+                if (row.path(REQUEST_PETS).isArray()) {
+                    List<Pet> recordedPets = pets(row.path(REQUEST_PETS));
+                    request.restorePets(recordedPets);
+                    request.setNumberOfAnimals(Math.max(request.getNumberOfAnimals(), recordedPets.size()));
+                }
+                JsonNode contact = row.path("tripContact");
+                if (contact.isObject()) request.setTripContact(
+                        new TripContact(text(contact, "name"), text(contact, "phone"), text(contact, "email")));
                 request.setMedicalNeeds(row.path("medicalNeeds").asText(""));
                 String destinationId = text(row, "destinationShelterId");
                 if (destinationId != null) request.setDestinationShelterId(UUID.fromString(destinationId));

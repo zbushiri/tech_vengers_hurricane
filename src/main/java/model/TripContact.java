@@ -1,0 +1,22 @@
+package model;
+
+/** The contact for this particular request, which can differ from the account holder. */
+public record TripContact(String name, String phone, String email) {
+    public TripContact {
+        name = clean(name);
+        phone = clean(phone);
+        email = clean(email);
+    }
+
+    public boolean hasContactMethod() { return !phone.isBlank() || !email.isBlank(); }
+
+    public boolean hasValidEmail() { return email.isBlank() || UserList.isValidEmail(email); }
+
+    static TripContact fromAccount(User user, String phone, String email) {
+        String first = java.util.Objects.toString(user.getFirstName(), "");
+        String last = java.util.Objects.toString(user.getLastName(), "");
+        return new TripContact(first + " " + last, phone, email);
+    }
+
+    private static String clean(String value) { return value == null ? "" : value.strip(); }
+}

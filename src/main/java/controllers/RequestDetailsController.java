@@ -48,7 +48,8 @@ public class RequestDetailsController extends PageController {
             {"Pickup", request.getLocation()},
             {"People", request.getNumberOfPeopleNeeded() + pets},
             {"Medical needs", Pages.medical(request)},
-            {"Phone", Pages.phone(request)},
+            {"Callback phone", Pages.phone(request)},
+            {"Contact email", request.getTripContact().email().isBlank() ? "Not provided" : request.getTripContact().email()},
             {"Going to", going == null ? "Not chosen yet" : going.getName()},
         };
         for (int i = 0; i < data.length; i++) {
