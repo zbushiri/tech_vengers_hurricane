@@ -169,6 +169,32 @@ public final class Pages {
     }
 
     /**
+     * Puts the faint gamecock logo behind a page's scrolling content, bottom right, so the white space has some flavor.
+     * Cards stay on top of it and it never blocks a click.
+     * @param root the page's root pane
+     */
+    static void addWatermark(javafx.scene.Node root) {
+        javafx.scene.Node found = root == null ? null : root.lookup(".pg-scroll");
+        java.net.URL url = Pages.class.getResource("/techvengers_hurricane/images/gamecock-watermark.png");
+        if (!(found instanceof javafx.scene.control.ScrollPane scroll) || url == null
+                || !(scroll.getParent() instanceof VBox parent)) return;
+        javafx.scene.image.ImageView logo = new javafx.scene.image.ImageView(new javafx.scene.image.Image(url.toExternalForm()));
+        logo.setPreserveRatio(true);
+        logo.setFitWidth(320);
+        logo.setOpacity(0.10);
+        logo.setMouseTransparent(true);
+        javafx.scene.layout.StackPane.setAlignment(logo, javafx.geometry.Pos.BOTTOM_RIGHT);
+        javafx.scene.layout.StackPane.setMargin(logo, new javafx.geometry.Insets(0, 24, 12, 0));
+        javafx.scene.layout.StackPane stage = new javafx.scene.layout.StackPane();
+        stage.getStyleClass().add("pg-stage");
+        VBox.setVgrow(stage, javafx.scene.layout.Priority.ALWAYS);
+        int index = parent.getChildren().indexOf(scroll);
+        parent.getChildren().remove(scroll);
+        stage.getChildren().addAll(logo, scroll);
+        parent.getChildren().add(index, stage);
+    }
+
+    /**
      * Makes a white card.
      * @param children card contents
      * @return the card

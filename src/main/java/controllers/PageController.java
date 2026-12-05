@@ -32,6 +32,7 @@ public abstract class PageController {
      */
     @FXML
     private void initialize() {
+        if (showWatermark()) Pages.addWatermark(root);
         build();
         Pages.fit(body);
     }
@@ -46,6 +47,14 @@ public abstract class PageController {
         headerButton.setVisible(true);
         headerButton.setManaged(true);
         headerButton.setOnAction(e -> action.run());
+    }
+
+    /**
+     * Whether the faint gamecock logo is drawn behind the page; pages that are already full turn it off.
+     * @return true to show the logo
+     */
+    protected boolean showWatermark() {
+        return true;
     }
 
     /**

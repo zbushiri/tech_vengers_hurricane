@@ -1,1 +1,19 @@
 @import "theme.css";
+
+/* Skyline photo background, same as the sign-in screen. */
+.login-root {
+    -fx-background-color: #171717;
+}
+.login-background {
+    -fx-background-image: url("images/usc-skyline.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+    -fx-opacity: 0.45;
+}
+/* Layers on top of the photo stay see-through so the photo shows behind them. */
+.login-layer,
+.login-layer > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}

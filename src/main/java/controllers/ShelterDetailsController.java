@@ -25,6 +25,11 @@ import techvengers_hurricane.App;
  * @author nate sheffield
  */
 public class ShelterDetailsController extends PageController {
+    @Override
+    protected boolean showWatermark() {
+        return false;
+    }
+
 
     /**
      * Creates the controller; JavaFX calls this when loading the FXML.

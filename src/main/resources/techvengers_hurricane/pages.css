@@ -1,5 +1,6 @@
 /* Extra styles for the pages after login, red look from the Figma. @author nate sheffield */
-.pg-scroll, .pg-scroll > .viewport { -fx-background-color: #f6f6f6; -fx-background: #f6f6f6; }
+.pg-scroll, .pg-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.pg-stage { -fx-background-color: #f6f6f6; }
 .pg-body { -fx-padding: 22 26 22 26; }
 .pg-pill-red { -fx-background-color: #f4e6e8; -fx-text-fill: #73000a; }
 .pg-pill-gold { -fx-background-color: #fff0c2; -fx-text-fill: #704f00; }

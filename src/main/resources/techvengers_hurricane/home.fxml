@@ -9,9 +9,12 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <!-- Welcome screen, styled like the Figma dark auth page. -->
-<BorderPane prefHeight="760.0" prefWidth="1200.0" styleClass="auth-root" stylesheets="@home.css"
-            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="controllers.HomeController">
+<!-- The USC skyline photo sits behind everything, the same as the sign-in screen. -->
+<StackPane prefHeight="760.0" prefWidth="1200.0" styleClass="auth-root, login-root" stylesheets="@home.css"
+           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="controllers.HomeController">
+<Region styleClass="login-background" mouseTransparent="true" />
+<BorderPane styleClass="login-layer">
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="auth-header">
             <padding><Insets top="20.0" right="40.0" bottom="20.0" left="40.0" /></padding>
@@ -25,7 +28,7 @@
         </HBox>
     </top>
     <center>
-        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="auth-root">
+        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="login-layer">
             <HBox alignment="CENTER" spacing="72.0" fillHeight="false">
                 <padding><Insets top="36.0" right="56.0" bottom="36.0" left="56.0" /></padding>
                 <VBox alignment="CENTER_LEFT" maxWidth="520.0" minWidth="0.0" spacing="18.0" HBox.hgrow="ALWAYS">
@@ -75,3 +78,4 @@
         </ScrollPane>
     </center>
 </BorderPane>
+</StackPane>
