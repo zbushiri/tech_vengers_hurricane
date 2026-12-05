@@ -73,14 +73,16 @@ public class OpenRequestsController extends PageController {
         activeNotice.setVisible(busy);
         activeNotice.setManaged(busy);
         List<ReliefRequest> open = new ArrayList<>(Pages.app().getOpenRequestsForVolunteers());
-        open.sort(Comparator.comparing(ReliefRequest::getPriority).reversed()
-                .thenComparingDouble(request -> milesAway.getOrDefault(request.getRequestId(), Double.MAX_VALUE)));
+        // Most urgent first; requests with the same priority are ordered by distance.
+        open.sort(Comparator.comparing((ReliefRequest request) -> request.getPriority() == null
+                        ? 0 : request.getPriority().ordinal()).reversed()
+                .thenComparing(request -> milesAway.getOrDefault(request.getRequestId(), Double.MAX_VALUE)));
         VolunteerProfile me = Pages.user() == null ? null : Pages.user().getVolunteerProfile();
         boolean available = me != null && me.canClaimRequests();
         list.getChildren().add(RequestCards.summary(
                 open.isEmpty() ? "No resident requests available"
                         : open.size() + (open.size() == 1 ? " resident request available" : " resident requests available"),
-                distancesLoaded ? "Highest priority first, then closest" : "Finding distances from your location...",
+                distancesLoaded ? "High priority first, then closest to you" : "Finding distances from your location...",
                 busy ? Pages.pill("Active assignment in progress", "alert") :
                 Pages.pill(available ? "● Available for assignments" : "Not available to claim", available ? "green" : "gold")));
         if (open.isEmpty()) {

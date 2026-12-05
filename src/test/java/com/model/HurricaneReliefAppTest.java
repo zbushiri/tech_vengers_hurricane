@@ -173,7 +173,7 @@ public class HurricaneReliefAppTest {
     @Test
     public void initializeLoadsSeedRequests() throws IOException {
         loadSeedData();
-        assertEquals(6, ReliefRequestCatalog.getInstance().getRequests().size());
+        assertEquals(9, ReliefRequestCatalog.getInstance().getRequests().size());
     }
 
     @Test

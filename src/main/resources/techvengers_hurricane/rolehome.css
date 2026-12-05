@@ -36,3 +36,17 @@
 .rh-btn-primary:hover { -fx-background-color: #5b0008; }
 .rh-btn-secondary { -fx-background-color: white; -fx-text-fill: #202124; -fx-font-weight: bold; -fx-border-color: #3f3f3f; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 16 8 16; -fx-cursor: hand; }
 .rh-btn-secondary:hover { -fx-background-color: #f0f0f0; }
+
+/* ---------- Home dashboard ---------- */
+.rh-dash-scroll, .rh-dash-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.rh-content { -fx-padding: 24 28 24 28; }
+.rh-stat { -fx-background-color: white; -fx-border-color: #dedede; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 16 18 16 18; -fx-cursor: hand; }
+.rh-stat:hover { -fx-border-color: #73000a; }
+.rh-stat-number { -fx-font-family: "Manrope"; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #202124; }
+.rh-stat-link { -fx-text-fill: #73000a; -fx-font-weight: bold; -fx-font-size: 12px; }
+.rh-content .rh-card { -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 20 22 20 22; }
+.rh-row { -fx-border-color: #ece9e6; -fx-border-radius: 8; -fx-background-radius: 8; -fx-background-color: white; -fx-padding: 12 14 12 14; }
+.rh-row-urgent { -fx-border-color: #ece9e6 #ece9e6 #ece9e6 #b83d42; -fx-border-width: 1 1 1 4; }
+.rh-trip { -fx-border-color: #dedede #dedede #dedede #73000a; -fx-border-width: 1 1 1 4; }
+.rh-section { -fx-font-family: "Manrope"; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #202124; -fx-padding: 0 0 6 0; }
+.rh-content .rh-card-title { -fx-font-size: 16px; }

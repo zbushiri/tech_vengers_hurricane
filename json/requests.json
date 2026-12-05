@@ -1,1 +1,428 @@
-[{"pets":[],"submittedBy":null,"isSuspicious":false,"description":"Elderly couple needs drinking water and canned food delivered","animalNotes":"","type":"food","priority":"low","numberOfPeopleNeeded":2,"familyMembers":[{"firstName":"Ruth","lastName":"Whitaker","age":74,"specialNeeds":[]},{"firstName":"Henry","lastName":"Whitaker","age":77,"specialNeeds":[]}],"isDuplicateOf":null,"numberOfAnimals":0,"photoUrl":"","assignedVolunteer":"naterelief","destinationShelterId":null,"requestId":"dd4aaf3e-ebd0-45c3-832b-74ff5104df78","medicalNeeds":"","location":"1850 Sam Rittenberg Boulevard, Charleston, SC 29407","forHurricane":{"endDate":"2026-10-28T00:00:00Z","name":"Hurricane Scarlett","affectedAreas":["Charleston, SC","North Charleston, SC","Mount Pleasant, SC"],"startDate":"2026-10-21T00:00:00Z","status":"active"},"dateSubmitted":"2026-10-22T11:00:00Z","status":"in_progress","tripContact":{"name":"Ruth Whitaker","phone":"803-555-0101","email":"demo-household-01@example.com"}},{"pets":[],"submittedBy":null,"isSuspicious":false,"description":"Need a generator and tarps for a damaged roof","animalNotes":"","type":"supplies","priority":"low","numberOfPeopleNeeded":4,"familyMembers":[{"firstName":"Avery","lastName":"Nolan","age":39,"specialNeeds":[]},{"firstName":"Morgan","lastName":"Nolan","age":41,"specialNeeds":[]},{"firstName":"Riley","lastName":"Nolan","age":13,"specialNeeds":[]},{"firstName":"Quinn","lastName":"Nolan","age":9,"specialNeeds":[]}],"isDuplicateOf":null,"numberOfAnimals":0,"photoUrl":"","assignedVolunteer":null,"destinationShelterId":null,"requestId":"d4306065-f2de-498f-87a4-337b39a30c4d","medicalNeeds":"","location":"1400 Ashley River Road, Charleston, SC 29407","forHurricane":{"endDate":"2026-10-28T00:00:00Z","name":"Hurricane Scarlett","affectedAreas":["Charleston, SC","North Charleston, SC","Mount Pleasant, SC"],"startDate":"2026-10-21T00:00:00Z","status":"active"},"dateSubmitted":"2026-10-22T12:00:00Z","status":"submitted","tripContact":{"name":"Avery Nolan","phone":"803-555-0102","email":"demo-household-02@example.com"}},{"pets":[],"submittedBy":null,"isSuspicious":false,"description":"Family of five needs baby formula and diapers","animalNotes":"","type":"food","priority":"low","numberOfPeopleNeeded":5,"familyMembers":[{"firstName":"Jordan","lastName":"Ellis","age":33,"specialNeeds":[]},{"firstName":"Casey","lastName":"Ellis","age":35,"specialNeeds":[]},{"firstName":"Robin","lastName":"Ellis","age":10,"specialNeeds":[]},{"firstName":"Jamie","lastName":"Ellis","age":6,"specialNeeds":[]},{"firstName":"Ari","lastName":"Ellis","age":0,"specialNeeds":[]}],"isDuplicateOf":null,"numberOfAnimals":0,"photoUrl":"","assignedVolunteer":null,"destinationShelterId":null,"requestId":"037b401e-a581-40b7-bdb2-c4c05a2a7bff","medicalNeeds":"","location":"2100 Mall Drive, North Charleston, SC 29406","forHurricane":{"endDate":"2026-10-28T00:00:00Z","name":"Hurricane Scarlett","affectedAreas":["Charleston, SC","North Charleston, SC","Mount Pleasant, SC"],"startDate":"2026-10-21T00:00:00Z","status":"active"},"dateSubmitted":"2026-10-22T13:00:00Z","status":"submitted","tripContact":{"name":"Jordan Ellis","phone":"803-555-0103","email":"demo-household-03@example.com"}},{"pets":[],"submittedBy":null,"isSuspicious":false,"description":"Help moving furniture upstairs before more flooding","animalNotes":"","type":"other","priority":"low","numberOfPeopleNeeded":3,"familyMembers":[{"firstName":"Cameron","lastName":"Bennett","age":42,"specialNeeds":[]},{"firstName":"Drew","lastName":"Bennett","age":38,"specialNeeds":[]},{"firstName":"Sage","lastName":"Bennett","age":16,"specialNeeds":[]}],"isDuplicateOf":null,"numberOfAnimals":0,"photoUrl":"","assignedVolunteer":null,"destinationShelterId":null,"requestId":"d36077a4-1089-4afc-bde7-b682a91e9466","medicalNeeds":"","location":"1020 Folly Road, Charleston, SC 29412","forHurricane":{"endDate":"2026-10-28T00:00:00Z","name":"Hurricane Scarlett","affectedAreas":["Charleston, SC","North Charleston, SC","Mount Pleasant, SC"],"startDate":"2026-10-21T00:00:00Z","status":"active"},"dateSubmitted":"2026-10-22T14:00:00Z","status":"submitted","tripContact":{"name":"Cameron Bennett","phone":"803-555-0104","email":"demo-household-04@example.com"}},{"pets":[],"submittedBy":null,"isSuspicious":false,"description":"Need sandbags and a pump for a flooding garage","animalNotes":"","type":"supplies","priority":"low","numberOfPeopleNeeded":2,"familyMembers":[{"firstName":"Reese","lastName":"Foster","age":48,"specialNeeds":[]},{"firstName":"Hayden","lastName":"Foster","age":51,"specialNeeds":[]}],"isDuplicateOf":null,"numberOfAnimals":0,"photoUrl":"","assignedVolunteer":null,"destinationShelterId":null,"requestId":"b8dcab57-b7e8-41ff-81c4-4465b5153c08","medicalNeeds":"","location":"455 Coleman Boulevard, Mount Pleasant, SC 29464","forHurricane":{"endDate":"2026-10-28T00:00:00Z","name":"Hurricane Scarlett","affectedAreas":["Charleston, SC","North Charleston, SC","Mount Pleasant, SC"],"startDate":"2026-10-21T00:00:00Z","status":"active"},"dateSubmitted":"2026-10-22T15:00:00Z","status":"submitted","tripContact":{"name":"Reese Foster","phone":"803-555-0105","email":"demo-household-05@example.com"}},{"pets":[],"submittedBy":null,"isSuspicious":false,"description":"Need help clearing a fallen tree from the driveway","animalNotes":"","type":"other","priority":"low","numberOfPeopleNeeded":1,"familyMembers":[{"firstName":"Blair","lastName":"Harper","age":36,"specialNeeds":[]}],"isDuplicateOf":null,"numberOfAnimals":0,"photoUrl":"","assignedVolunteer":"testvolunteer","destinationShelterId":"6a3d4f0e-fe05-431a-b112-10641963cf2f","requestId":"c3f2dc54-b31d-4ccd-8683-c47006689ebb","medicalNeeds":"","location":"300 Central Avenue, Summerville, SC 29483","forHurricane":{"endDate":"2026-10-28T00:00:00Z","name":"Hurricane Scarlett","affectedAreas":["Charleston, SC","North Charleston, SC","Mount Pleasant, SC"],"startDate":"2026-10-21T00:00:00Z","status":"active"},"dateSubmitted":"2026-10-22T16:00:00Z","status":"in_progress","tripContact":{"name":"Blair Harper","phone":"803-555-0106","email":"demo-household-06@example.com"}}]
+[
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Elderly couple needs drinking water and canned food delivered",
+        "animalNotes": "",
+        "type": "food",
+        "priority": "medium",
+        "numberOfPeopleNeeded": 2,
+        "familyMembers": [
+            {
+                "firstName": "Ruth",
+                "lastName": "Whitaker",
+                "age": 74,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Henry",
+                "lastName": "Whitaker",
+                "age": 77,
+                "specialNeeds": []
+            }
+        ],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": "naterelief",
+        "destinationShelterId": null,
+        "requestId": "dd4aaf3e-ebd0-45c3-832b-74ff5104df78",
+        "medicalNeeds": "",
+        "location": "1850 Sam Rittenberg Boulevard, Charleston, SC 29407",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T11:00:00Z",
+        "status": "in_progress",
+        "tripContact": {
+            "name": "Ruth Whitaker",
+            "phone": "803-555-0101",
+            "email": "demo-household-01@example.com"
+        }
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Need a generator and tarps for a damaged roof",
+        "animalNotes": "",
+        "type": "supplies",
+        "priority": "low",
+        "numberOfPeopleNeeded": 4,
+        "familyMembers": [
+            {
+                "firstName": "Avery",
+                "lastName": "Nolan",
+                "age": 39,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Morgan",
+                "lastName": "Nolan",
+                "age": 41,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Riley",
+                "lastName": "Nolan",
+                "age": 13,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Quinn",
+                "lastName": "Nolan",
+                "age": 9,
+                "specialNeeds": []
+            }
+        ],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "d4306065-f2de-498f-87a4-337b39a30c4d",
+        "medicalNeeds": "",
+        "location": "1400 Ashley River Road, Charleston, SC 29407",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T12:00:00Z",
+        "status": "submitted",
+        "tripContact": {
+            "name": "Avery Nolan",
+            "phone": "803-555-0102",
+            "email": "demo-household-02@example.com"
+        }
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Family of five needs baby formula and diapers",
+        "animalNotes": "",
+        "type": "food",
+        "priority": "medium",
+        "numberOfPeopleNeeded": 5,
+        "familyMembers": [
+            {
+                "firstName": "Jordan",
+                "lastName": "Ellis",
+                "age": 33,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Casey",
+                "lastName": "Ellis",
+                "age": 35,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Robin",
+                "lastName": "Ellis",
+                "age": 10,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Jamie",
+                "lastName": "Ellis",
+                "age": 6,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Ari",
+                "lastName": "Ellis",
+                "age": 0,
+                "specialNeeds": []
+            }
+        ],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "037b401e-a581-40b7-bdb2-c4c05a2a7bff",
+        "medicalNeeds": "",
+        "location": "2100 Mall Drive, North Charleston, SC 29406",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T13:00:00Z",
+        "status": "submitted",
+        "tripContact": {
+            "name": "Jordan Ellis",
+            "phone": "803-555-0103",
+            "email": "demo-household-03@example.com"
+        }
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Help moving furniture upstairs before more flooding",
+        "animalNotes": "",
+        "type": "other",
+        "priority": "low",
+        "numberOfPeopleNeeded": 3,
+        "familyMembers": [
+            {
+                "firstName": "Cameron",
+                "lastName": "Bennett",
+                "age": 42,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Drew",
+                "lastName": "Bennett",
+                "age": 38,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Sage",
+                "lastName": "Bennett",
+                "age": 16,
+                "specialNeeds": []
+            }
+        ],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "d36077a4-1089-4afc-bde7-b682a91e9466",
+        "medicalNeeds": "",
+        "location": "1020 Folly Road, Charleston, SC 29412",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T14:00:00Z",
+        "status": "submitted",
+        "tripContact": {
+            "name": "Cameron Bennett",
+            "phone": "803-555-0104",
+            "email": "demo-household-04@example.com"
+        }
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Need sandbags and a pump for a flooding garage",
+        "animalNotes": "",
+        "type": "supplies",
+        "priority": "low",
+        "numberOfPeopleNeeded": 2,
+        "familyMembers": [
+            {
+                "firstName": "Reese",
+                "lastName": "Foster",
+                "age": 48,
+                "specialNeeds": []
+            },
+            {
+                "firstName": "Hayden",
+                "lastName": "Foster",
+                "age": 51,
+                "specialNeeds": []
+            }
+        ],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "b8dcab57-b7e8-41ff-81c4-4465b5153c08",
+        "medicalNeeds": "",
+        "location": "455 Coleman Boulevard, Mount Pleasant, SC 29464",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T15:00:00Z",
+        "status": "submitted",
+        "tripContact": {
+            "name": "Reese Foster",
+            "phone": "803-555-0105",
+            "email": "demo-household-05@example.com"
+        }
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Need help clearing a fallen tree from the driveway",
+        "animalNotes": "",
+        "type": "other",
+        "priority": "low",
+        "numberOfPeopleNeeded": 1,
+        "familyMembers": [
+            {
+                "firstName": "Blair",
+                "lastName": "Harper",
+                "age": 36,
+                "specialNeeds": []
+            }
+        ],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": "testvolunteer",
+        "destinationShelterId": "6a3d4f0e-fe05-431a-b112-10641963cf2f",
+        "requestId": "c3f2dc54-b31d-4ccd-8683-c47006689ebb",
+        "medicalNeeds": "",
+        "location": "300 Central Avenue, Summerville, SC 29483",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T16:00:00Z",
+        "status": "in_progress",
+        "tripContact": {
+            "name": "Blair Harper",
+            "phone": "803-555-0106",
+            "email": "demo-household-06@example.com"
+        }
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Insulin-dependent grandmother lost power; needs a cooler, ice and bottled water to keep medication cold",
+        "animalNotes": "",
+        "type": "supplies",
+        "priority": "high",
+        "numberOfPeopleNeeded": 3,
+        "familyMembers": [],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "518a4748-4030-4516-9418-9d14d6de2506",
+        "medicalNeeds": "Insulin-dependent diabetes; needs refrigerated medication",
+        "location": "2440 Savannah Highway, Charleston, SC 29414",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T17:00:00Z",
+        "status": "submitted"
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Church shelter hosting 12 displaced neighbors is out of drinking water and meals",
+        "animalNotes": "",
+        "type": "food",
+        "priority": "high",
+        "numberOfPeopleNeeded": 12,
+        "familyMembers": [],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "b82d23f6-24f5-41b2-a909-3896cc546983",
+        "medicalNeeds": "",
+        "location": "1 Calhoun Street, Charleston, SC 29401",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T17:30:00Z",
+        "status": "submitted"
+    },
+    {
+        "pets": [],
+        "submittedBy": null,
+        "isSuspicious": false,
+        "description": "Family of four needs a ride to a shelter after their car flooded",
+        "animalNotes": "",
+        "type": "transportation",
+        "priority": "medium",
+        "numberOfPeopleNeeded": 4,
+        "familyMembers": [],
+        "isDuplicateOf": null,
+        "numberOfAnimals": 0,
+        "photoUrl": "",
+        "assignedVolunteer": null,
+        "destinationShelterId": null,
+        "requestId": "572ea931-de6b-4706-a192-110dc557f52a",
+        "medicalNeeds": "",
+        "location": "600 Rivers Avenue, Goose Creek, SC 29445",
+        "forHurricane": {
+            "endDate": "2026-10-28T00:00:00Z",
+            "name": "Hurricane Scarlett",
+            "affectedAreas": [
+                "Charleston, SC",
+                "North Charleston, SC",
+                "Mount Pleasant, SC"
+            ],
+            "startDate": "2026-10-21T00:00:00Z",
+            "status": "active"
+        },
+        "dateSubmitted": "2026-10-22T18:00:00Z",
+        "status": "submitted"
+    }
+]
