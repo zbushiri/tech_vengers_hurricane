@@ -217,46 +217,67 @@ public class DataWriter extends DataConstants {
     }
 
     /**
-     * Exports a new UTF-8 trip sheet containing the household and both route legs.
+     * Exports a new UTF-8 trip sheet containing the assignment and its route legs.
      * Existing trip sheets are never overwritten.
      * @param request assigned request with named household members
-     * @param shelter selected destination shelter
+     * @param shelter selected destination shelter, or null for a service visit
+     * @param departureAddress departure address displayed on the sheet
      * @param toPickup directions from the volunteer to the family
      * @param toShelter directions from the family to the shelter
      * @param directory output folder
      * @return path to the newly created text file
      * @throws IOException if the directory or file cannot be written
      */
-    public static Path saveTripSheet(ReliefRequest request, Shelter shelter,
+    public static Path saveTripSheet(ReliefRequest request, Shelter shelter, String departureAddress,
             location.RoutePlan toPickup, location.RoutePlan toShelter, Path directory) throws IOException {
-        if (request == null || shelter == null || request.getSubmittedBy() == null
-                || request.getAssignedVolunteer() == null || request.getFamilyMembers().isEmpty()
-                || !shelter.getShelterId().equals(request.getDestinationShelterId())
-                || toPickup == null || toShelter == null) throw new IllegalArgumentException("Select and assign a complete household request first.");
-        StringBuilder text = new StringBuilder("Gamecock Relief Network - Trip Sheet\n\n");
-        User volunteer = request.getAssignedVolunteer(); User contact = request.getSubmittedBy();
-        text.append("Request: ").append(request.getRequestId()).append("\nVolunteer: ").append(volunteer.getFirstName()).append(' ').append(volunteer.getLastName());
-        text.append("\nVolunteer departure: ").append(volunteer.getDepartureAddress());
-        text.append("\n\nFamily members:\n");
-        for (Person person : request.getFamilyMembers()) {
-            text.append("  ").append(person.getFirstName()).append(' ').append(person.getLastName()).append(", age ").append(person.getAge()).append("\n");
+        if (request == null || request.getAssignedVolunteer() == null) {
+            throw new IllegalArgumentException("Select a volunteer assignment first.");
         }
+        boolean shelterTrip = request.requiresShelterCheckIn();
+        if (shelterTrip && (shelter == null || !shelter.getShelterId().equals(request.getDestinationShelterId()))) {
+            throw new IllegalArgumentException("Select a destination shelter first.");
+        }
+        StringBuilder text = new StringBuilder("Gamecock Relief Network - Trip Sheet\n\n");
+        User volunteer = request.getAssignedVolunteer();
+        TripSheetDetails details = TripSheetDetails.from(request);
+        TripContact contact = details.contact();
+        text.append("Request: ").append(request.getRequestId()).append("\nVolunteer: ")
+                .append(volunteer.getFirstName()).append(' ').append(volunteer.getLastName());
+        text.append("\nVolunteer departure: ").append(departureAddress);
+        text.append("\n\n").append(details.householdSummary()).append("\nFamily members:\n");
+        details.people().forEach(person -> text.append("  ").append(person).append('\n'));
         text.append("Pets:\n");
-        if (request.getPets().isEmpty()) text.append("  None\n");
-        for (Pet pet : request.getPets()) text.append("  ").append(pet.name()).append(" (").append(pet.species()).append(")\n");
-        text.append("Contact: ").append(contact.getFirstName()).append(' ').append(contact.getLastName())
-                .append("; phone ").append(contact.getPhoneNumber()).append("; email ").append(contact.getEmail());
-        text.append("\nPickup: ").append(request.getLocation()).append("\nMedical assistance: ").append(request.getMedicalNeeds());
-        text.append("\nNotes: ").append(request.getDescription()).append("\n\nShelter: ").append(shelter.getName()).append("\nAddress: ").append(shelter.getAddress());
-        text.append("\n\nVolunteer to pickup (meters: ").append(toPickup.distanceMeters()).append("):\n");
-        toPickup.instructions().forEach(step -> text.append("  ").append(step).append("\n"));
-        text.append("\nPickup to shelter (meters: ").append(toShelter.distanceMeters()).append("):\n");
-        toShelter.instructions().forEach(step -> text.append("  ").append(step).append("\n"));
+        if (details.pets().isEmpty()) text.append("  None\n");
+        details.pets().forEach(pet -> text.append("  ").append(pet).append('\n'));
+        if (!details.legacyPetNotes().isBlank()) text.append("Pet notes: ").append(details.legacyPetNotes()).append('\n');
+        text.append("Contact: ").append(contact.name().isBlank() ? "unavailable" : contact.name());
+        if (!contact.phone().isBlank()) text.append("; phone ").append(contact.phone());
+        if (!contact.email().isBlank()) text.append("; email ").append(contact.email());
+        text.append(shelterTrip ? "\nPickup: " : "\nService address: ").append(request.getLocation())
+                .append("\nMedical assistance: ").append(request.getMedicalNeeds())
+                .append("\nNotes: ").append(request.getAssignmentNotes());
+        if (shelterTrip) {
+            text.append("\n\nShelter: ").append(shelter.getName()).append("\nAddress: ").append(shelter.getAddress());
+            appendTripLeg(text, "Volunteer to pickup", toPickup);
+            appendTripLeg(text, "Pickup to shelter", toShelter);
+        } else {
+            appendTripLeg(text, "Volunteer to service address", toPickup);
+        }
         Files.createDirectories(directory);
         Path file = Files.createTempFile(directory, "trip-sheet-" + request.getRequestId() + "-", ".txt");
         Files.writeString(file, text, StandardCharsets.UTF_8);
         return file;
     }
+    private static void appendTripLeg(StringBuilder text, String label, location.RoutePlan route) {
+        text.append("\n\n").append(label).append(":\n");
+        if (route == null) {
+            text.append("  Directions unavailable. Use the addresses above to plan this leg.\n");
+            return;
+        }
+        text.append("  Distance: ").append(route.distanceMeters()).append(" meters\n");
+        route.instructions().forEach(step -> text.append("  ").append(step).append("\n"));
+    }
+
     /**
      * Writes a JSON array to a file.
      * @param fileName the target file name

@@ -658,17 +658,86 @@ public class HurricaneReliefApp {
      * @throws java.io.IOException if routes or the output file are unavailable
      */
     public java.nio.file.Path exportTripSheet(UUID requestId, java.nio.file.Path directory) throws java.io.IOException {
-        ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
-        if (request == null || currentUser == null || request.getAssignedVolunteer() == null
-                || !request.getAssignedVolunteer().getUserId().equals(currentUser.getUserId())) {
-            throw new IllegalStateException("Only the assigned volunteer can export this trip.");
+        return writeTripSheet(requestId, directory, false).file();
+    }
+
+    /** The saved file and the route information used to write it. */
+    public record TripSheetExport(java.nio.file.Path file, Shelter shelter, String departureAddress,
+            location.RoutePlan firstLeg, location.RoutePlan secondLeg, ReliefRequest request) { }
+
+    /**
+     * Exports an assignment and returns its route information for the preview.
+     * @param requestId assigned relief request
+     * @param directory output directory
+     * @return saved file, destination shelter if needed, and available directions
+     * @throws java.io.IOException if the output file cannot be written
+     */
+    public TripSheetExport exportTripSheetPdf(UUID requestId, java.nio.file.Path directory)
+            throws java.io.IOException {
+        return writeTripSheet(requestId, directory, true);
+    }
+
+    private TripSheetExport writeTripSheet(UUID requestId, java.nio.file.Path directory, boolean pdf)
+            throws java.io.IOException {
+        ReliefRequest original;
+        ReliefRequest request;
+        User volunteer;
+        Shelter shelter;
+        String savedDeparture;
+        synchronized (this) {
+            original = reliefRequestCatalog.getRequest(requestId);
+            volunteer = currentUser;
+            shelter = exportDestination(original, volunteer);
+            request = new ReliefRequest(original);
+            request.setTripContact(original.getTripContact());
+            savedDeparture = volunteer.getDepartureAddress();
         }
-        Shelter shelter = shelterList.getShelters().stream().filter(s -> s.getShelterId().equals(request.getDestinationShelterId()))
+        location.Address departure = location.Address.fromString(savedDeparture);
+        boolean defaultDeparture = departure == null;
+        if (defaultDeparture) departure = location.Address.fromString(DEFAULT_DEPARTURE_ADDRESS);
+        String printedDeparture = departure.toString() + (defaultDeparture ? " (USC default)" : "");
+        location.Address stop = location.Address.fromString(request.getLocation());
+        location.RoutePlan firstLeg = tripLeg(departure, stop);
+        location.RoutePlan secondLeg = shelter == null ? null
+                : tripLeg(stop, location.Address.fromString(shelter.getAddress()));
+        synchronized (this) {
+            if (currentUser != volunteer || !java.util.Objects.equals(savedDeparture, volunteer.getDepartureAddress())
+                    || exportDestination(original, volunteer) != shelter
+                    || !java.util.Objects.equals(original.getLocation(), request.getLocation())
+                    || !original.getFamilyMembers().equals(request.getFamilyMembers())
+                    || !original.getPets().equals(request.getPets())
+                    || !original.getTripContact().equals(request.getTripContact())) {
+                throw new IllegalStateException("The assignment changed while directions were loading. Open the trip sheet again.");
+            }
+            java.nio.file.Path file = pdf
+                    ? TripSheetPdf.save(request, shelter, printedDeparture, firstLeg, secondLeg, directory)
+                    : DataWriter.saveTripSheet(request, shelter, printedDeparture, firstLeg, secondLeg, directory);
+            return new TripSheetExport(file, shelter, printedDeparture, firstLeg, secondLeg, request);
+        }
+    }
+
+    private Shelter exportDestination(ReliefRequest request, User volunteer) {
+        if (request == null || volunteer == null || !request.isOpen()
+                || request.getAssignedVolunteer() != volunteer) {
+            throw new IllegalStateException("Only the assigned volunteer can export an active trip.");
+        }
+        if (!request.requiresShelterCheckIn()) return null;
+        Shelter shelter = shelterList.getShelters().stream()
+                .filter(item -> item.getShelterId().equals(request.getDestinationShelterId()))
                 .findFirst().orElseThrow(() -> new IllegalStateException("Select a shelter first."));
-        String departure = currentUser.getDepartureAddress();
-        location.Address pickup = location.Address.fromString(request.getLocation());
-        return DataWriter.saveTripSheet(request, shelter, routes.route(location.Address.fromString(departure), pickup),
-                routes.route(pickup, location.Address.fromString(shelter.getAddress())), directory);
+        if (!shelter.hasAdmission(request.getRequestId()) && !shelter.canAccommodate(request)) {
+            throw new IllegalStateException("This shelter can no longer accept the household. Choose another before exporting.");
+        }
+        return shelter;
+    }
+
+    private location.RoutePlan tripLeg(location.Address from, location.Address to) {
+        if (from == null || to == null) return null;
+        try {
+            return routes.route(from, to);
+        } catch (java.io.IOException unavailable) {
+            return null;
+        }
     }
 
     /**

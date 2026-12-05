@@ -1011,6 +1011,18 @@ public class HurricaneReliefAppTest {
         app.exportTripSheet(request.getRequestId(), Path.of("unused"));
     }
 
+    @Test
+    public void volunteerCanExportFoodAssignmentWithoutShelter() throws IOException {
+        ReliefRequest request = householdRequest();
+        request.setType(RequestType.FOOD);
+        claimedByRosa(request);
+        Path directory = Files.createTempDirectory("relief-food-trip");
+        String sheet = Files.readString(app.exportTripSheet(request.getRequestId(), directory));
+        assertTrue(sheet.contains("Service address: " + request.getLocation()));
+        assertTrue(sheet.contains("Volunteer to service address"));
+        assertFalse(sheet.contains("Pickup to shelter"));
+    }
+
     @Test(expected = IllegalStateException.class)
     public void tripSheetNeedsSelectedShelter() throws IOException {
         ReliefRequest request = claimedByRosa(householdRequest());

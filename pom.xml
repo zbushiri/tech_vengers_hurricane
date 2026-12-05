@@ -11,6 +11,11 @@
 <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
 </properties>
 <dependencies>
+    <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>pdfbox</artifactId>
+        <version>3.0.8</version>
+    </dependency>
 
     <dependency>
         <groupId>junit</groupId>
