@@ -36,7 +36,7 @@ public class TripSheetController extends PageController {
         eyebrowLabel.setText("Directions for your assignments");
         List<ReliefRequest> trips = Pages.app().getMyAssignments();
         if (trips.isEmpty()) {
-            Button open = new Button("Open requests");
+            Button open = new Button("Requests");
             open.getStyleClass().add("rh-btn-primary");
             open.setOnAction(e -> Pages.go("openrequests"));
             body.getChildren().add(RequestCards.empty("No trips yet",

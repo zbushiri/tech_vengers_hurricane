@@ -185,8 +185,8 @@
         "isSuspicious": false,
         "description": "Help moving furniture upstairs before more flooding",
         "animalNotes": "",
-        "type": "other",
-        "priority": "low",
+        "type": "hazard",
+        "priority": "high",
         "numberOfPeopleNeeded": 3,
         "familyMembers": [
             {
@@ -291,8 +291,8 @@
         "isSuspicious": false,
         "description": "Need help clearing a fallen tree from the driveway",
         "animalNotes": "",
-        "type": "other",
-        "priority": "low",
+        "type": "hazard",
+        "priority": "high",
         "numberOfPeopleNeeded": 1,
         "familyMembers": [
             {

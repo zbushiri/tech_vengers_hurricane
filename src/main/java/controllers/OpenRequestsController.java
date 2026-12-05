@@ -26,7 +26,7 @@ import techvengers_hurricane.App;
 public class OpenRequestsController extends PageController {
     /** Red notice shown when the volunteer must finish an active assignment first. */
     static final String ACTIVE_ASSIGNMENT_NOTICE =
-            "You can't claim a new request until you complete your active assignment. Finish it in My assignments first.";
+            "You can't claim a new request until you complete your active assignment. Finish it in My Assignments first.";
 
     private final VBox list = new VBox(18);
     private final Label activeNotice = Pages.label(ACTIVE_ASSIGNMENT_NOTICE, "pg-claim-locked");
@@ -102,8 +102,8 @@ public class OpenRequestsController extends PageController {
                 if (Pages.app().claimRequest(request.getRequestId())) {
                     if (Pages.save()) {
                         RequestCards.say(message, request.requiresShelterCheckIn()
-                                ? "Request claimed. Choose a shelter in My assignments."
-                                : "Request claimed. Open My assignments to start work.");
+                                ? "Request claimed. Choose a shelter in My Assignments."
+                                : "Request claimed. Open My Assignments to start work.");
                     }
                 } else if (!Pages.app().hasActiveAssignment()) {
                     RequestCards.say(message, "You must be available and have a verified background check to claim requests.");

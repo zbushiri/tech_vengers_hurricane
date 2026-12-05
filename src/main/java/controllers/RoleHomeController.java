@@ -172,7 +172,7 @@ public class RoleHomeController {
         }
         if (!canClaim) {
             card.getChildren().add(Pages.label(onTrip
-                    ? "You have a trip in progress. Finish it in My assignments before claiming another request."
+                    ? "You have a trip in progress. Finish it in My Assignments before claiming another request."
                     : "Go available in My status to claim requests.", "rh-note"));
         }
         for (ReliefRequest request : open.subList(0, Math.min(REQUESTS_SHOWN, open.size()))) {
@@ -200,7 +200,7 @@ public class RoleHomeController {
             card.getChildren().add(requestRow(request, map, claim));
         }
         if (open.size() > REQUESTS_SHOWN) {
-            Button more = new Button("+ " + (open.size() - REQUESTS_SHOWN) + " more in Open requests");
+            Button more = new Button("+ " + (open.size() - REQUESTS_SHOWN) + " more in Requests");
             more.getStyleClass().add("pg-text-button");
             more.setOnAction(e -> Pages.go("openrequests"));
             card.getChildren().add(more);
