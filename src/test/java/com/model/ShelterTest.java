@@ -22,12 +22,12 @@ public class ShelterTest {
                 "100 Main Street, Columbia, SC 29201", 10, 5, ShelterStatus.OPEN, accommodations);
         shelter.setPetCapacity(5);
 
-        operator = new User("operator1", "pw");
-        operator.getRoles().add(AccountRole.VOLUNTEER);
+        operator = new VolunteerProfile(new User("operator1", "pw"), List.of(), List.of(),
+                BackgroundCheckStatus.VERIFIED, true, AvailabilityStatus.AVAILABLE);
         shelter.getShelterOperators().add(operator);
 
-        coordinator = new User("coordinator1", "pw");
-        coordinator.getRoles().add(AccountRole.VOLUNTEER);
+        coordinator = new VolunteerProfile(new User("coordinator1", "pw"), List.of(), List.of(),
+                BackgroundCheckStatus.VERIFIED, true, AvailabilityStatus.AVAILABLE);
 
         resident = new User("resident1", "pw");
         resident.getRoles().add(AccountRole.RESIDENT);
@@ -132,8 +132,8 @@ public class ShelterTest {
 
     @Test
     public void testUpdateStatus_VolunteerNotOnList_ShouldReturnTrue() {
-        User otherOperator = new User("operator2", "pw");
-        otherOperator.getRoles().add(AccountRole.VOLUNTEER);
+        User otherOperator = new VolunteerProfile(new User("operator2", "pw"), List.of(), List.of(),
+                BackgroundCheckStatus.VERIFIED, true, AvailabilityStatus.AVAILABLE);
         boolean expected = true;
         boolean actual = shelter.updateStatus(ShelterStatus.CLOSED, otherOperator);
         assertEquals(expected, actual);

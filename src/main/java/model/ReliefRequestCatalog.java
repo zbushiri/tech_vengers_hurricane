@@ -49,9 +49,8 @@ public class ReliefRequestCatalog {
     }
 
     /**
-     * Adds a request to the catalog. If an open request of the same type
-     * already exists at the same location, the new one is marked as its
-     * duplicate. The priority is then calculated.
+     * Adds a request and calculates its priority. Repeated open requests
+     * from the same account, type, and address are linked.
      * @param request relief request to store or update
      */
     public void submitRequest(ReliefRequest request) {
@@ -59,7 +58,7 @@ public class ReliefRequestCatalog {
             return;
         }
         for (ReliefRequest existing : findDuplicates(request.getLocation())) {
-            if (existing.getType() == request.getType()) {
+            if (request.isSameHouseholdRequest(existing)) {
                 request.setIsDuplicateOf(existing);
                 break;
             }

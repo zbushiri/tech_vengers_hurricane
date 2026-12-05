@@ -28,6 +28,10 @@ final class RequestCards {
      * @return the card
      */
     static VBox card(ReliefRequest request, String subtitle, Node[] extras, Button... actions) {
+        return card(request, subtitle, request.getLocation(), extras, actions);
+    }
+
+    static VBox card(ReliefRequest request, String subtitle, String address, Node[] extras, Button... actions) {
         PriorityLevel level = request.getPriority();
         String priority = level == null ? "Medium" : level.name().charAt(0) + level.name().substring(1).toLowerCase();
         boolean urgent = level == PriorityLevel.HIGH || level == PriorityLevel.CRITICAL;
@@ -60,7 +64,6 @@ final class RequestCards {
         GridPane review = new GridPane();
         review.setHgap(30);
         review.setVgap(10);
-        review.add(fact("STATUS", Pages.statusName(request.getStatus())), 0, 3);
         review.add(fact("PHONE", Pages.phone(request)), 0, 0);
         review.add(fact("SUBMITTED", Pages.when(request.getDateSubmitted())), 1, 0);
         review.add(fact("REQUEST TYPE", Pages.typeName(request.getType())), 0, 2);
@@ -79,7 +82,9 @@ final class RequestCards {
         javafx.scene.layout.FlowPane buttons = new javafx.scene.layout.FlowPane(10, 10, toggle);
         buttons.getChildren().addAll(actions);
 
-        VBox card = Pages.card(label, title, Pages.label(request.getLocation(), "rh-muted"), facts, reason, review);
+        VBox card = Pages.card(Pages.pill(Pages.statusName(request.getStatus()),
+                Pages.statusTone(request.getStatus())), label, title,
+                Pages.label(address, "rh-muted"), facts, reason, review);
         card.getChildren().addAll(extras);
         card.getChildren().add(buttons);
         card.setSpacing(10);

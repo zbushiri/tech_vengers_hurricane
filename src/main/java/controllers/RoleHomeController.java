@@ -105,10 +105,12 @@ public class RoleHomeController {
         sideNoteLabel.setText(assigned + " assignment(s) in progress\nClaimed requests will show here.");
         boolean available = user.getVolunteerProfile() != null
                 && user.getVolunteerProfile().getAvailabilityStatus() == AvailabilityStatus.AVAILABLE;
-        sideButton.setText(available ? "Go unavailable" : "Go available");
+        sideButton.setDisable(assigned > 0);
+        sideButton.setText(assigned > 0 ? "On assignment" : available ? "Go unavailable" : "Go available");
 
         bottomKickerLabel.setText("OPEN REQUESTS");
         secondaryButton.setText("View all requests");
+        secondaryButton.setDisable(!Pages.app().isVerifiedVolunteer());
         showOpenRequest();
     }
 
@@ -117,6 +119,13 @@ public class RoleHomeController {
      * The Claim button is turned off while the volunteer has an active assignment.
      */
     private void showOpenRequest() {
+        if (!Pages.app().isVerifiedVolunteer()) {
+            bottomTitleLabel.setText("Verification required");
+            bottomBodyLabel.setText("You can view resident requests once a verified volunteer approves your account.");
+            bottomPillLabel.setVisible(false);
+            primaryButton.setVisible(false);
+            return;
+        }
         List<ReliefRequest> open = App.getReliefApp().getOpenRequestsForVolunteers();
         openRequest = open.isEmpty() ? null : open.get(0);
         if (openRequest == null) {
@@ -132,7 +141,7 @@ public class RoleHomeController {
                 + " people · " + openRequest.getNumberOfAnimals() + " pets\n" + openRequest.getDescription());
         boolean busy = App.getReliefApp().hasActiveAssignment();
         primaryButton.setText(busy ? "Finish your active assignment first" : "Claim request");
-        primaryButton.setDisable(busy);
+        primaryButton.setDisable(busy || !Pages.user().getVolunteerProfile().canClaimRequests());
     }
 
     /**
@@ -185,6 +194,7 @@ public class RoleHomeController {
             Pages.go("shelters");
             return;
         }
+        if (Pages.app().hasActiveAssignment()) return;
         VolunteerProfile me = Pages.user().getVolunteerProfile();
         me.setAvailability(me.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE
                 ? AvailabilityStatus.UNAVAILABLE : AvailabilityStatus.AVAILABLE);
@@ -198,7 +208,8 @@ public class RoleHomeController {
      */
     @FXML
     private void secondaryAction() {
-        Pages.go(Pages.isVolunteer() ? "openrequests" : "myrequests");
+        if (!Pages.isVolunteer()) Pages.go("myrequests");
+        else if (Pages.app().isVerifiedVolunteer()) Pages.go("openrequests");
     }
 
     /**

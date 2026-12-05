@@ -174,11 +174,12 @@ public class ReliefRequest {
     
     /**
      * Checks whether this request type is available for volunteer assignments.
-     * @return true for food, transportation, supplies or other assistance
+     * @return true for request types with a volunteer workflow
      */
     public boolean isForVolunteers() {
         return type == RequestType.FOOD || type == RequestType.TRANSPORTATION ||
-        type == RequestType.SUPPLIES || type == RequestType.OTHER;
+        type == RequestType.SUPPLIES || type == RequestType.OTHER || type == RequestType.MEDICAL
+                || type == RequestType.SHELTER;
     }
 
     /**
@@ -195,7 +196,8 @@ public class ReliefRequest {
      * @return true if completion is permitted
      */
     public boolean completeRequest(User volunteer) {
-        if (volunteer == null || !volunteer.hasRole(AccountRole.VOLUNTEER) || (status != RequestStatus.ASSIGNED && status != RequestStatus.IN_PROGRESS)) return false;
+        if (volunteer == null || !isAssignedTo(volunteer.getVolunteerProfile())
+                || (status != RequestStatus.ASSIGNED && status != RequestStatus.IN_PROGRESS)) return false;
         if (requiresShelterCheckIn()) {
             if (destinationShelterId == null) return false;
             Shelter destination = ShelterList.getInstance().getShelters()
@@ -262,8 +264,24 @@ public class ReliefRequest {
      * A duplicate may enter the queue once its original is no longer open.
      * @return true if this request duplicates an original request that is still open
      */
+    boolean releaseAssignment(VolunteerProfile volunteer) {
+        if (!isAssignedTo(volunteer) || !isOpen()) return false;
+        assignedVolunteer = null;
+        destinationShelterId = null;
+        status = RequestStatus.SUBMITTED;
+        volunteer.setAvailability(AvailabilityStatus.AVAILABLE);
+        return true;
+    }
+
     public boolean hasOpenOriginal() {
-        return isDuplicateOf != null && isDuplicateOf.isOpen();
+        return isDuplicateOf != null && isDuplicateOf.isOpen() && isSameHouseholdRequest(isDuplicateOf);
+    }
+
+    boolean isSameHouseholdRequest(ReliefRequest other) {
+        return submittedBy != null && other.submittedBy != null
+                && submittedBy.getUserId().equals(other.submittedBy.getUserId())
+                && type == other.type && location != null && other.location != null
+                && location.strip().equalsIgnoreCase(other.location.strip());
     }
 
     /**
@@ -586,25 +604,7 @@ public class ReliefRequest {
     }
 
     public void updateStatus(RequestStatus status) {
-        if (status == null) return;
-        if (status == RequestStatus.FULFILLED) status = RequestStatus.FULFILLED;
-        if (status == status) return;
-        boolean allowed = status == null && status == RequestStatus.SUBMITTED;
-        if (status == RequestStatus.SUBMITTED) {
-            allowed = status == RequestStatus.CANCELLED
-                    || (status == RequestStatus.ASSIGNED && assignedVolunteer != null);
-        } else if (status == RequestStatus.ASSIGNED) {
-            allowed = status == RequestStatus.IN_PROGRESS || status == RequestStatus.FULFILLED
-                    || status == RequestStatus.CANCELLED;
-        } else if (status == RequestStatus.IN_PROGRESS) {
-            allowed = status == RequestStatus.FULFILLED || status == RequestStatus.CANCELLED;
-        }
-        if (!allowed) return;
-        status = status;
-        if ((status == RequestStatus.FULFILLED || status == RequestStatus.CANCELLED)
-                && assignedVolunteer != null) {
-            assignedVolunteer.setAvailability(AvailabilityStatus.AVAILABLE);
-        }
+        setStatus(status);
     }
 
     /**

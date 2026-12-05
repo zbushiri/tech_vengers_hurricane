@@ -170,8 +170,10 @@ public class ScenarioUI {
      * @param request the Carter request
      */
     private void completeRequest(ReliefRequest request) throws IOException {
-        System.out.println("\n7. Felix completes the request and saves all changes.");
-        System.out.println("Request completed by Felix: " + app.completeRequest(request.getRequestId()));
+        System.out.println("\n7. Rosa completes her assignment and saves all changes.");
+        app.logout();
+        app.login("rosadelgado", "rosa2026");
+        System.out.println("Request completed by Rosa: " + app.completeRequest(request.getRequestId()));
         data.snapshot(app, "after");
         app.logout();
     }

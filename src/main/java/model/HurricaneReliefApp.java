@@ -16,6 +16,8 @@ import java.util.UUID;
  * @author nate sheffield
  */
 public class HurricaneReliefApp {
+    /** Starting point used when no valid volunteer departure address is saved. */
+    public static final String DEFAULT_DEPARTURE_ADDRESS = "1400 Greene Street, Columbia, SC 29208";
     private UserList userList;
     private ShelterList shelterList;
     private ReliefRequestCatalog reliefRequestCatalog;
@@ -60,6 +62,14 @@ public class HurricaneReliefApp {
         reliefRequestCatalog = DataLoader.getRequests();
         hurricanes = DataLoader.getHurricanes();
         DataWriter.finishLoad();
+        for (User user : userList.getUsers()) {
+            VolunteerProfile profile = user.getVolunteerProfile();
+            if (profile != null && profile.getAvailabilityStatus() == AvailabilityStatus.ON_ASSIGNMENT
+                    && reliefRequestCatalog.getRequests().stream().noneMatch(request ->
+                            request.isOpen() && request.getAssignedVolunteer() == profile)) {
+                profile.setAvailability(AvailabilityStatus.AVAILABLE);
+            }
+        }
         System.out.println("Data loaded: " + userList.getUsers().size() + " users, "
                 + shelterList.getShelters().size() + " shelters, "
                 + reliefRequestCatalog.getRequests().size() + " requests, "
@@ -82,7 +92,7 @@ public class HurricaneReliefApp {
      * @param password password text compared directly with the stored value; no hashing is performed
      * @return true if the credentials matched an account; false otherwise
      */
-    public boolean login(String username, String password) {
+    public synchronized boolean login(String username, String password) {
         User user = userList.getUser(username, password);
         if (user == null) {
             return false;
@@ -104,7 +114,7 @@ public class HurricaneReliefApp {
     /**
      * Logs out the current user and clears the active session.
      */
-    public void logout() {
+    public synchronized void logout() {
         if (currentUser == null) {
             System.out.println("No user is currently logged in.");
             return;
@@ -336,7 +346,7 @@ public class HurricaneReliefApp {
      * @return the open requests for volunteers
      */
     public List<ReliefRequest> getOpenRequestsForVolunteers() {
-        return reliefRequestCatalog.getOpenRequestsForVolunteers();
+        return isVerifiedVolunteer() ? reliefRequestCatalog.getOpenRequestsForVolunteers() : List.of();
     }
 
     /**
@@ -394,7 +404,7 @@ public class HurricaneReliefApp {
      * @param services selected accommodations
      * @return true when the update was authorized and applied
      */
-    public boolean updateShelter(Shelter shelter, ShelterStatus status, List<Accommodation> services) {
+    public synchronized boolean updateShelter(Shelter shelter, ShelterStatus status, List<Accommodation> services) {
         if (!getManagedShelters().contains(shelter) || status == null || services == null
                 || services.stream().anyMatch(java.util.Objects::isNull)) return false;
         if (!shelter.updateStatus(status, currentUser)) return false;
@@ -418,7 +428,8 @@ public class HurricaneReliefApp {
             return false;
         }
         VolunteerProfile volunteer = user.getVolunteerProfile();
-        if (volunteer == null) return false;
+        if (volunteer == null || user == currentUser
+                || volunteer.getBackgroundCheckStatus() != BackgroundCheckStatus.PENDING) return false;
         volunteer.setBackgroundCheckStatus(BackgroundCheckStatus.VERIFIED);
         System.out.println("Background check verified for " + user.getUsername() + ".");
         return true;
@@ -429,7 +440,7 @@ public class HurricaneReliefApp {
      * @return true if the current user is a volunteer
      */
     public boolean canVerifyVolunteers() {
-        return currentUser != null && (currentUser.hasRole(AccountRole.VOLUNTEER));
+        return isVerifiedVolunteer();
     }
 
     /**
@@ -437,7 +448,7 @@ public class HurricaneReliefApp {
      * @param requestId unique identifier of the relief request
      * @return true if the authorized user completed an active assignment.
      */
-    public boolean completeRequest(UUID requestId) {
+    public synchronized boolean completeRequest(UUID requestId) {
         if (currentUser == null || (!currentUser.hasRole(AccountRole.VOLUNTEER))) {
             System.out.println("Only volunteers can complete requests.");
             return false;
@@ -494,13 +505,11 @@ public class HurricaneReliefApp {
      * @param requestId unique identifier of the relief request
      * @return true if the owner cancelled an open request; false if it was missing, closed or owned by someone else
      */
-    public boolean cancelRequest(UUID requestId) {
+    public synchronized boolean cancelRequest(UUID requestId) {
         if (currentUser == null) return false;
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
-        if (request == null || request.getSubmittedBy() == null
-                || !request.getSubmittedBy().getUserId().equals(currentUser.getUserId())
-                || !request.isOpen()) {
-            System.out.println("You can only cancel your own open requests.");
+        if (!canCancelRequest(request)) {
+            System.out.println("You can only cancel your own open requests before check-in.");
             return false;
         }
         request.cancel();
@@ -513,7 +522,7 @@ public class HurricaneReliefApp {
      * @param requestId unique identifier of the relief request
      * @return true if the assignment changed to IN_PROGRESS; false if it could not be started
      */
-    public boolean startRequest(UUID requestId) {
+    public synchronized boolean startRequest(UUID requestId) {
         if (currentUser == null) return false;
         VolunteerProfile volunteer = currentUser.getVolunteerProfile();
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
@@ -530,7 +539,7 @@ public class HurricaneReliefApp {
      * @param requestId unique identifier of the relief request
      * @return true if the request is now FULFILLED; false if it could not be finished
      */
-    public boolean finishRequest(UUID requestId) {
+    public synchronized boolean finishRequest(UUID requestId) {
         if (currentUser == null) return false;
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
         return request != null && request.finishByVolunteer(currentUser.getVolunteerProfile());
@@ -569,7 +578,7 @@ public class HurricaneReliefApp {
      * @return explained recommendations for the current volunteer
      */
     public List<RequestRecommendation> getRecommendedRequests() {
-        if (currentUser == null || currentUser.getVolunteerProfile() == null) return List.of();
+        if (!isVerifiedVolunteer()) return List.of();
         VolunteerProfile volunteer = currentUser.getVolunteerProfile();
         String departure = volunteer.getDepartureAddress();
         List<RequestRecommendation> result = new ArrayList<>();
@@ -614,7 +623,7 @@ public class HurricaneReliefApp {
      * @param shelter destination with room and required services
      * @return true if the destination was set
      */
-    public boolean selectShelter(UUID requestId, Shelter shelter) {
+    public synchronized boolean selectShelter(UUID requestId, Shelter shelter) {
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
         if (request == null || currentUser == null || shelter == null || !shelterList.getShelters().contains(shelter)
                 || !request.requiresShelterCheckIn() || request.getAssignedVolunteer() == null
@@ -622,31 +631,6 @@ public class HurricaneReliefApp {
                 || !request.isOpen() || !shelter.canAccommodate(request)) return false;
         if (shelterList.getShelters().stream().anyMatch(s -> s.hasAdmission(requestId))) return false;
         request.setDestinationShelterId(shelter.getShelterId());
-        return true;
-    }
-
-    /**
-     * Completes missing traveler details on the signed-in volunteer's assignment.
-     * Counts must match the existing request; saved admissions cannot be edited.
-     * @param requestId assigned request
-     * @param people named travelers
-     * @param pets accompanying pets
-     * @return true when the details were accepted
-     */
-    public boolean updateTravelingHousehold(UUID requestId, List<Person> people, List<Pet> pets) {
-        ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
-        if (currentUser == null || request == null || !request.requiresShelterCheckIn()
-                || !request.isOpen() || request.getAssignedVolunteer() == null
-                || !request.getAssignedVolunteer().getUserId().equals(currentUser.getUserId())
-                || people == null || pets == null || people.isEmpty()
-                || people.size() != request.getNumberOfPeopleNeeded()
-                || pets.size() != request.getNumberOfAnimals()
-                || people.stream().anyMatch(p -> p == null || p.getFirstName() == null || p.getFirstName().isBlank()
-                        || p.getLastName() == null || p.getLastName().isBlank() || p.getAge() < 0 || p.getAge() > 120)
-                || pets.stream().anyMatch(java.util.Objects::isNull)
-                || shelterList.getShelters().stream().anyMatch(s -> s.hasAdmission(requestId))) return false;
-        request.setFamilyMembers(people);
-        request.setPets(pets);
         return true;
     }
 
@@ -676,11 +660,35 @@ public class HurricaneReliefApp {
      * @return the shelters available for volunteer management
      */
     public List<Shelter> getManagedShelters() {
-        if (currentUser == null || !currentUser.hasRole(AccountRole.VOLUNTEER)) {
+        if (!isVerifiedVolunteer()) {
             return List.of();
         }
 
         return List.copyOf(shelterList.getShelters());
+    }
+
+    public boolean isVerifiedVolunteer() {
+        VolunteerProfile profile = currentUser == null ? null : currentUser.getVolunteerProfile();
+        return profile != null && profile.getBackgroundCheckStatus() == BackgroundCheckStatus.VERIFIED;
+    }
+
+    public boolean canEditRequest(ReliefRequest request) {
+        return canCancelRequest(request) && request.getStatus() == RequestStatus.SUBMITTED;
+    }
+
+    public boolean canCancelRequest(ReliefRequest request) {
+        return currentUser != null && request != null && request.getSubmittedBy() == currentUser
+                && request.isOpen() && !hasAdmission(request.getRequestId());
+    }
+
+    private boolean hasAdmission(UUID requestId) {
+        return shelterList.getShelters().stream().anyMatch(shelter -> shelter.hasAdmission(requestId));
+    }
+
+    public synchronized boolean releaseAssignment(UUID requestId) {
+        ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
+        return currentUser != null && request != null && !hasAdmission(requestId)
+                && request.releaseAssignment(currentUser.getVolunteerProfile());
     }
 
     /**
@@ -689,7 +697,7 @@ public class HurricaneReliefApp {
      * @param shelter destination shelter
      * @return whether the volunteer checked the household in
      */
-    public boolean checkIn(UUID requestId, Shelter shelter) {
+    public synchronized boolean checkIn(UUID requestId, Shelter shelter) {
         return shelter != null && getManagedShelters().contains(shelter)
                 && shelter.checkIn(reliefRequestCatalog.getRequest(requestId), currentUser);
     }

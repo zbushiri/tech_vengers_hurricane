@@ -63,14 +63,14 @@ public class RequestDetailsController extends PageController {
 
         Button edit = new Button("Edit request");
         edit.getStyleClass().add("rh-btn-secondary");
-        edit.setDisable(!request.isOpen());
+        edit.setDisable(!Pages.app().canEditRequest(request));
         edit.setOnAction(e -> {
             Pages.editing = true;
             Pages.go("requestform");
         });
         Button cancel = new Button("Cancel request");
         cancel.getStyleClass().add("rh-btn-secondary");
-        cancel.setDisable(!request.isOpen());
+        cancel.setDisable(!Pages.app().canCancelRequest(request));
         cancel.setOnAction(e -> confirmCancel(request));
         VBox details = Pages.card(Pages.label("Details", "pg-h3"), rows, new HBox(12, edit, cancel));
 

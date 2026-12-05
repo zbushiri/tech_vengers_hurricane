@@ -122,10 +122,13 @@ public class ScenarioWorkflowTest {
     @Test public void volunteerCannotCompleteBeforeCheckIn() throws IOException {
         ReliefRequest r = createHousehold(); Shelter shelter = assign(r); app.logout();
         assertTrue(app.login("felixgrant", "felix2026")); assertFalse(app.completeRequest(r.getRequestId()));
-        User other = new User("other-manager", "pw"); other.getRoles().add(AccountRole.VOLUNTEER);
+        User other = app.getCurrentUser();
         assertFalse(r.completeRequest(other));
         assertTrue(shelter.checkIn(r, other));
-        assertTrue(r.completeRequest(other));
+        assertFalse(r.completeRequest(other));
+        app.logout();
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+        assertTrue(r.completeRequest(app.getCurrentUser()));
     }
 
     @Test public void checkInAddsThreeHumansOnePetAndCannotBeRepeated() throws IOException {
@@ -134,6 +137,13 @@ public class ScenarioWorkflowTest {
         assertTrue(app.checkIn(r.getRequestId(), s)); assertEquals(occupancy + 3, s.getOccupancy());
         assertEquals(3, s.getOccupants().size()); assertEquals(List.of(new Pet("Buddy", "dog")), s.getPets());
         assertFalse(app.checkIn(r.getRequestId(), s)); assertEquals(occupancy + 3, s.getOccupancy());
+        app.logout();
+        assertTrue(app.login("dcarter", "carter2026"));
+        assertFalse(app.canEditRequest(r));
+        assertFalse(app.cancelRequest(r.getRequestId()));
+        app.logout();
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+        assertFalse(app.releaseAssignment(r.getRequestId()));
         assertTrue(app.completeRequest(r.getRequestId())); assertEquals(RequestStatus.FULFILLED, r.getStatus());
         assertEquals(AvailabilityStatus.AVAILABLE, r.getAssignedVolunteer().getAvailabilityStatus());
     }

@@ -55,7 +55,7 @@ public class Shelter {
         if (status == null || !canManage(requestedBy)) {
             return false;
         }
-        setStatus(status);
+        setStatus(status == ShelterStatus.OPEN && occupancy >= capacity ? ShelterStatus.FULL : status);
         setLastUpdated(LocalDateTime.now());
         System.out.println("Status updated by user: " + requestedBy.getUsername());
         return true;
@@ -85,18 +85,6 @@ public class Shelter {
     }
 
     /**
-     * Prints a status report and its reporter; reports are not yet persisted.
-     * @param status shelter operating status to store or compare
-     * @param reportedBy user reporting the status, or null for an unknown reporter
-     */
-    public void reportStatusFlag(ShelterStatus status, User reportedBy) {
-        // TODO:Log the status flag report
-        // This should be expanded to actually record the user in a log 
-        String reporter = reportedBy == null ? "unknown" : reportedBy.getUsername();
-        System.out.println("Status flag reported by user: " + reporter + " for status: " + status);
-    }
-
-    /**
      * Operators are matched by username, since the operator list may hold
      * a different User object than the one that is logged in.
      * @param user account to check against the shelter operator list
@@ -119,7 +107,8 @@ public class Shelter {
      * @return true if the user can manage the shelter
      */
     private boolean canManage(User user) {
-        return user != null && (user.hasRole(AccountRole.VOLUNTEER));
+        VolunteerProfile profile = user == null ? null : user.getVolunteerProfile();
+        return profile != null && profile.getBackgroundCheckStatus() == BackgroundCheckStatus.VERIFIED;
     }
 
     /**

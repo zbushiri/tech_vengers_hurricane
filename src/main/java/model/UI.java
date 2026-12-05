@@ -51,7 +51,7 @@ public class UI {
         System.out.println("2. Find shelters near me");
         System.out.println("3. Mark myself safe");
         System.out.println("4. Hurricane information");
-        System.out.println("5. View open requests");
+        if (app.isVerifiedVolunteer()) System.out.println("5. View open requests");
         System.out.println("6. Log out");
         System.out.println("7. Exit");
         if (app.canVerifyVolunteers()) {
@@ -75,7 +75,7 @@ public class UI {
             saveChanges();
         } else if (choice.equals("4")) {
             showHurricane();
-        } else if (choice.equals("5")) {
+        } else if (choice.equals("5") && app.isVerifiedVolunteer()) {
             openRequestsMenu();
         } else if (choice.equals("6")) {
             app.logout();
@@ -135,7 +135,8 @@ public class UI {
      * @return true if the request was submitted successfully, false otherwise
      */
     private void submitRequestMenu() {
-        RequestType[] types = RequestType.values();
+        RequestType[] types = java.util.Arrays.stream(RequestType.values())
+                .filter(type -> type != RequestType.HAZARD).toArray(RequestType[]::new);
         for (int i = 0; i < types.length; i++) {
             System.out.println((i + 1) + ". " + types[i]);
         }
@@ -170,25 +171,21 @@ public class UI {
 
     /** Displays recommended requests with explanations and existing assignments.*/
     private void openRequestsMenu() {
-        boolean volunteer = app.getCurrentUser().getVolunteerProfile() != null;
-        List<RequestRecommendation> recommendations = volunteer ? app.getRecommendedRequests() : List.of();
-        List<ReliefRequest> requests = volunteer ? recommendations.stream().map(RequestRecommendation::request).toList()
-                : app.getOpenRequestsByUrgency();
+        if (!app.isVerifiedVolunteer()) return;
+        List<RequestRecommendation> recommendations = app.getRecommendedRequests();
+        List<ReliefRequest> requests = recommendations.stream().map(RequestRecommendation::request).toList();
         if (requests.isEmpty()) { System.out.println("There are no open requests."); return; }
         for (int i = 0; i < requests.size(); i++) {
             ReliefRequest request = requests.get(i);
             System.out.println((i + 1) + ". " + requestSummary(request));
-            if (volunteer) {
-                RequestRecommendation match = recommendations.get(i);
-                System.out.println("   " + (match.recommended() ? "RECOMMENDED: " : "") + match.explanation());
-            }
+            RequestRecommendation match = recommendations.get(i);
+            System.out.println("   " + (match.recommended() ? "RECOMMENDED: " : "") + match.explanation());
         }
         int choice = number(prompt("Open a request number, or Enter to return: "));
         if (choice < 1 || choice > requests.size()) return;
         ReliefRequest request = requests.get(choice - 1);
         showHousehold(request);
-        if (volunteer && request.getStatus() == RequestStatus.SUBMITTED
-                && "y".equalsIgnoreCase(prompt("Claim this request? (y/n): "))
+        if (request.isClaimable() && "y".equalsIgnoreCase(prompt("Claim this request? (y/n): "))
                 && app.claimRequest(request.getRequestId())) saveChanges();
     }
 

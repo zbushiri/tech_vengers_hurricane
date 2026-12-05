@@ -67,6 +67,9 @@ public class ReliefRequestCatalogTest {
     @Test public void sameTypeAndLocationBecomesDuplicate() {
         ReliefRequest first = request(RequestType.FOOD, "Columbia", 1);
         ReliefRequest second = request(RequestType.FOOD, "columbia", 1);
+        model.User owner = new model.User("samehousehold", "example");
+        first.setSubmittedBy(owner);
+        second.setSubmittedBy(owner);
         catalog.submitRequest(first);
         catalog.submitRequest(second);
         assertSame(first, second.getIsDuplicateOf());
@@ -98,9 +101,9 @@ public class ReliefRequestCatalogTest {
     }
 
     /** Shelter requests are excluded from volunteer work. */
-    @Test public void shelterRequestIsNotVolunteerWork() {
+    @Test public void shelterRequestIsVolunteerWork() {
         catalog.submitRequest(request(RequestType.SHELTER, "Columbia", 1));
-        assertTrue(catalog.getOpenRequestsForVolunteers().isEmpty());
+        assertEquals(1, catalog.getOpenRequestsForVolunteers().size());
     }
 
     /** Claiming an unknown request fails safely. */

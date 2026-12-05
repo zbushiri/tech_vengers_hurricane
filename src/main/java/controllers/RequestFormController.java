@@ -194,6 +194,10 @@ public class RequestFormController extends PageController {
                 return;
             }
         } else {
+            if (!Pages.app().canEditRequest(request)) {
+                showError("This request can no longer be edited.");
+                return;
+            }
             request.setType(typeBox.getValue());
             request.setLocation(pickupField.getText().trim());
             request.setDescription(description);

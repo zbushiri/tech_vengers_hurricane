@@ -186,7 +186,10 @@ public class RequestRecommendationTest {
     @Test
     public void duplicateOfOpenRequestIsNotRecommended() {
         ReliefRequest original = openRequest(RequestType.FOOD, NEAR, 2);
-        ReliefRequest duplicate = openRequest(RequestType.FOOD, TWIN, 2);
+        ReliefRequest duplicate = openRequest(RequestType.FOOD, NEAR, 2);
+        User household = UserList.getInstance().getUser("dcarter");
+        original.setSubmittedBy(household);
+        duplicate.setSubmittedBy(household);
         duplicate.setIsDuplicateOf(original);
         RequestRecommendation forDuplicate = recommendationsForVolunteer().stream()
                 .filter(r -> r.request() == duplicate).findFirst().orElseThrow();

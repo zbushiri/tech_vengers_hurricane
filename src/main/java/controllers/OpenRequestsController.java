@@ -64,18 +64,23 @@ public class OpenRequestsController extends PageController {
      */
     private void draw() {
         list.getChildren().clear();
+        if (!Pages.app().isVerifiedVolunteer()) {
+            list.getChildren().add(RequestCards.empty("Verification required",
+                    "A verified volunteer can approve your account before you can view requests.", null));
+            return;
+        }
         boolean busy = Pages.app().hasActiveAssignment();
         activeNotice.setVisible(busy);
         activeNotice.setManaged(busy);
         List<ReliefRequest> open = new ArrayList<>(Pages.app().getOpenRequestsForVolunteers());
-        open.sort(Comparator.comparing(request -> milesAway.getOrDefault(
-                request.getRequestId(), Double.MAX_VALUE)));
+        open.sort(Comparator.comparing(ReliefRequest::getPriority).reversed()
+                .thenComparingDouble(request -> milesAway.getOrDefault(request.getRequestId(), Double.MAX_VALUE)));
         VolunteerProfile me = Pages.user() == null ? null : Pages.user().getVolunteerProfile();
         boolean available = me != null && me.canClaimRequests();
         list.getChildren().add(RequestCards.summary(
                 open.isEmpty() ? "No resident requests available"
                         : open.size() + (open.size() == 1 ? " resident request available" : " resident requests available"),
-                distancesLoaded ? "Closest requests are shown first" : "Finding distances from your location...",
+                distancesLoaded ? "Highest priority first, then closest" : "Finding distances from your location...",
                 busy ? Pages.pill("Active assignment in progress", "alert") :
                 Pages.pill(available ? "● Available for assignments" : "Not available to claim", available ? "green" : "gold")));
         if (open.isEmpty()) {
@@ -84,18 +89,19 @@ public class OpenRequestsController extends PageController {
             return;
         }
         for (ReliefRequest request : open) {
-            Label distance = Pages.label(distanceText(request), "rh-value");
-            Button map = new Button("View route on map");
+            Button map = new Button("Show route");
             map.getStyleClass().add("rh-btn-secondary");
             map.setOnAction(e -> openMap(request, map));
 
             Button claim = new Button("Claim request");
             claim.getStyleClass().add("rh-btn-primary");
-            claim.setDisable(busy);
+            claim.setDisable(busy || !available);
             claim.setOnAction(e -> {
                 if (Pages.app().claimRequest(request.getRequestId())) {
                     if (Pages.save()) {
-                        RequestCards.say(message, "Request claimed. Find it in My assignments to choose a shelter.");
+                        RequestCards.say(message, request.requiresShelterCheckIn()
+                                ? "Request claimed. Choose a shelter in My assignments."
+                                : "Request claimed. Open My assignments to start work.");
                     }
                 } else if (!Pages.app().hasActiveAssignment()) {
                     RequestCards.say(message, "You must be available and have a verified background check to claim requests.");
@@ -103,29 +109,40 @@ public class OpenRequestsController extends PageController {
                 refresh();
             });
             list.getChildren().add(RequestCards.card(request, "Resident submitted",
-                    new javafx.scene.Node[] {distance}, map, claim));
+                    request.getLocation() + " · " + distanceText(request), new javafx.scene.Node[0], map, claim));
         }
     }
 
     /** Loads straight-line distances without freezing the screen. */
     private void loadDistances() {
+        if (!Pages.app().isVerifiedVolunteer()) return;
+        Address saved = Address.fromString(Pages.user().getDepartureAddress());
+        Address start = saved == null ? Address.fromString(model.HurricaneReliefApp.DEFAULT_DEPARTURE_ADDRESS) : saved;
+        List<ReliefRequest> requests = List.copyOf(Pages.app().getOpenRequestsForVolunteers());
         Thread lookup = new Thread(() -> {
-            Address start = Address.fromString(Pages.user().getDepartureAddress());
-            if (start == null) start = Address.fromString("1400 Greene Street, Columbia, SC 29208");
+            Map<UUID, Double> distances = new HashMap<>();
             try {
                 Coordinates from = MapTools.getInstance().getCoordinates(start);
-                for (ReliefRequest request : Pages.app().getOpenRequestsForVolunteers()) {
+                for (ReliefRequest request : requests) {
                     Address destination = Address.fromString(request.getLocation());
-                    if (destination != null) {
+                    if (destination == null) continue;
+                    try {
                         Coordinates to = MapTools.getInstance().getCoordinates(destination);
-                        milesAway.put(request.getRequestId(), distanceInMiles(from, to));
+                        distances.put(request.getRequestId(), distanceInMiles(from, to));
+                    } catch (IOException | IllegalStateException unavailable) {
+                        // Keep checking the remaining requests.
                     }
                 }
-            } catch (Exception ignored) {
-                // The request list still works when the map service is unavailable.
+            } catch (IOException | IllegalStateException unavailable) {
+                // Keep the urgency ordering when the starting address cannot be found.
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
             }
-            distancesLoaded = true;
-            Platform.runLater(this::refresh);
+            Platform.runLater(() -> {
+                milesAway.putAll(distances);
+                distancesLoaded = true;
+                refresh();
+            });
         });
         lookup.setDaemon(true);
         lookup.start();
@@ -134,7 +151,7 @@ public class OpenRequestsController extends PageController {
     /** Returns a short distance label for one request. */
     private String distanceText(ReliefRequest request) {
         Double miles = milesAway.get(request.getRequestId());
-        return miles == null ? "Distance unavailable" : String.format("About %.1f miles from you", miles);
+        return miles == null ? "Distance unavailable" : String.format("About %.1f miles away", miles);
     }
 
     /** Opens the route screen for a request. */

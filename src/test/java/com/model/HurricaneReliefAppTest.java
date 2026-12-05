@@ -54,7 +54,7 @@ public class HurricaneReliefAppTest {
         resident = new User("David", "Carter", "dcarter@example.com", "803-555-0142", HOME,
                 "dcarter", "carter2026", new ArrayList<>(List.of(AccountRole.RESIDENT)), HOME);
         pendingVolunteer = volunteer("macywest", "macy2026", BackgroundCheckStatus.PENDING);
-        User operator = user("felixgrant", "felix2026", AccountRole.VOLUNTEER);
+        User operator = volunteer("felixgrant", "felix2026", BackgroundCheckStatus.VERIFIED);
 
         UserList users = UserList.getInstance();
         users.addUser(resident);
@@ -64,7 +64,7 @@ public class HurricaneReliefAppTest {
         users.addUser(pendingVolunteer);
         users.addUser(operator);
         // Seed a legacy account with its original short username.
-        users.getUsers().add(user("jkim", "kim2026", AccountRole.VOLUNTEER));
+        users.getUsers().add(volunteer("jkim", "kim2026", BackgroundCheckStatus.VERIFIED));
 
         lackawanna = new Shelter(UUID.randomUUID(), "Lackawanna Community Shelter",
                 "5200 Lackawanna Boulevard, North Charleston, SC 29405", 150, 90, ShelterStatus.OPEN,
@@ -161,7 +161,8 @@ public class HurricaneReliefAppTest {
     @Test
     public void initializeLoadsSeedUsers() throws IOException {
         loadSeedData();
-        assertEquals(13, UserList.getInstance().getUsers().size());    }
+        assertEquals(13, UserList.getInstance().getUsers().size());
+    }
 
     @Test
     public void initializeLoadsSeedShelters() throws IOException {
@@ -522,11 +523,13 @@ public class HurricaneReliefAppTest {
     }
 
     @Test
-    public void medicalRequestsAreNotOfferedToVolunteers() {
+    public void medicalRequestsAreOfferedToVolunteers() {
         app.login("dcarter", "carter2026");
         app.submitReliefRequest(RequestType.TRANSPORTATION, "Need a ride", HOME, 1);
         app.submitReliefRequest(RequestType.MEDICAL, "Out of insulin", NEIGHBOR, 1);
-        assertTrue(app.getOpenRequestsForVolunteers().stream().noneMatch(r -> r.getType() == RequestType.MEDICAL));
+        assertTrue(app.getOpenRequestsForVolunteers().isEmpty());
+        assertTrue(app.login("rosadelgado", "rosa2026"));
+        assertTrue(app.getOpenRequestsForVolunteers().stream().anyMatch(r -> r.getType() == RequestType.MEDICAL));
     }
 
     //claimRequest testing
@@ -597,6 +600,21 @@ public class HurricaneReliefAppTest {
         assertFalse(app.claimRequest(UUID.randomUUID()));
     }
 
+    @Test public void pendingVolunteerCannotReviewOrManageShelters() {
+        assertTrue(app.login("macywest", "macy2026"));
+        assertFalse(app.verifyVolunteer("macywest"));
+        assertTrue(app.getPendingVolunteers().isEmpty());
+        assertTrue(app.getManagedShelters().isEmpty());
+    }
+
+    @Test public void volunteerCanReturnUnadmittedAssignment() {
+        ReliefRequest request = claimedByRosa(householdRequest());
+        assertTrue(app.releaseAssignment(request.getRequestId()));
+        assertEquals(RequestStatus.SUBMITTED, request.getStatus());
+        assertNull(request.getAssignedVolunteer());
+        assertFalse(app.hasActiveAssignment());
+    }
+
     @Test public void staleSessionCannotOverwriteNewerState() throws IOException {
         loadSeedData();
         assertTrue(app.saveData());
@@ -639,6 +657,12 @@ public class HurricaneReliefAppTest {
         User account = UserList.getInstance().getUser("newaccount");
         assertNotEquals("Strong!Example123", account.getPasswordHash());
         assertTrue(app.login("newaccount", "Strong!Example123"));
+    }
+
+    @Test public void publicStatusUpdateUsesWorkflowTransitions() {
+        ReliefRequest request = new ReliefRequest(RequestType.FOOD, "Groceries", HOME, 1);
+        request.updateStatus(RequestStatus.CANCELLED);
+        assertEquals(RequestStatus.CANCELLED, request.getStatus());
     }
 
     //verifyVolunteer and canVerifyVolunteers testing
@@ -698,6 +722,9 @@ public class HurricaneReliefAppTest {
         request.setType(RequestType.FOOD);
         app.logout();
         app.login("jkim", "kim2026");
+        assertFalse(app.completeRequest(request.getRequestId()));
+        app.logout();
+        app.login("rosadelgado", "rosa2026");
         assertTrue(app.completeRequest(request.getRequestId()));
     }
 
@@ -705,8 +732,6 @@ public class HurricaneReliefAppTest {
     public void completedRequestIsFulfilled() {
         ReliefRequest request = claimedByRosa(householdRequest());
         request.setType(RequestType.FOOD);
-        app.logout();
-        app.login("jkim", "kim2026");
         app.completeRequest(request.getRequestId());
         assertEquals(RequestStatus.FULFILLED, request.getStatus());
     }
@@ -715,7 +740,9 @@ public class HurricaneReliefAppTest {
     public void volunteerCanCompleteRequestAfterCheckIn() {
         ReliefRequest request = headingTo(lackawanna);
         app.login("felixgrant", "felix2026");
-        app.checkIn(request.getRequestId(), lackawanna);
+        assertTrue(app.checkIn(request.getRequestId(), lackawanna));
+        app.logout();
+        app.login("rosadelgado", "rosa2026");
         assertTrue(app.completeRequest(request.getRequestId()));
     }
 
@@ -758,8 +785,6 @@ public class HurricaneReliefAppTest {
     public void completedRequestLeavesVolunteersAssignments() {
         ReliefRequest request = claimedByRosa(householdRequest());
         request.setType(RequestType.FOOD);
-        app.logout();
-        app.login("jkim", "kim2026");
         app.completeRequest(request.getRequestId());
         app.logout();
         app.login("rosadelgado", "rosa2026");
@@ -1113,7 +1138,7 @@ public class HurricaneReliefAppTest {
         assertEquals(RequestStatus.IN_PROGRESS, request.getStatus());
     }
 
-    @Test public void legacyHouseholdCanBeCompletedByAssignedVolunteerThenCheckedIn() {
+    @Test public void checkInRequiresRecordedHouseholdAndPreservesAdmission() {
         ReliefRequest request = headingTo(lackawanna);
         request.setFamilyMembers(List.of());
         app.login("rosadelgado", "rosa2026");
@@ -1121,11 +1146,11 @@ public class HurricaneReliefAppTest {
         assertFalse(app.checkIn(request.getRequestId(), lackawanna));
         assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("household details"));
         assertEquals(previous, lackawanna.getOccupancy());
-        assertFalse(app.updateTravelingHousehold(request.getRequestId(), family(1), List.of()));
-        assertTrue(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of()));
+        assertFalse(app.canEditRequest(request));
+        request.setFamilyMembers(family(2));
         assertTrue(app.startRequest(request.getRequestId()));
         assertTrue(app.checkIn(request.getRequestId(), lackawanna));
-        assertFalse(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of()));
+        assertFalse(app.canEditRequest(request));
         assertTrue(app.finishRequest(request.getRequestId()));
         assertEquals(previous + 2, lackawanna.getOccupancy());
         assertTrue(app.saveData());
@@ -1137,11 +1162,11 @@ public class HurricaneReliefAppTest {
         assertEquals(previous + 2, restored.getOccupancy());
     }
 
-    @Test public void anotherVolunteerCannotChangeTravelersOnAnAssignment() {
+    @Test public void anotherVolunteerCannotEditAnAssignment() {
         ReliefRequest request = headingTo(lackawanna);
         request.setFamilyMembers(List.of());
         app.login("tnguyen", "nguyen2026");
-        assertFalse(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of()));
+        assertFalse(app.canEditRequest(request));
         assertTrue(request.getFamilyMembers().isEmpty());
     }
 
@@ -1152,7 +1177,7 @@ public class HurricaneReliefAppTest {
         request.setNumberOfAnimals(1);
         assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("pet count"));
         assertFalse(app.checkIn(request.getRequestId(), lackawanna));
-        assertTrue(app.updateTravelingHousehold(request.getRequestId(), family(2), List.of(new Pet("Buddy", "dog"))));
+        request.setPets(List.of(new Pet("Buddy", "dog")));
         lackawanna.setOccupancy(lackawanna.getCapacity() - 1);
         assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("beds"));
         assertFalse(app.checkIn(request.getRequestId(), lackawanna));
