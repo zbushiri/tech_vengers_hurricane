@@ -61,6 +61,14 @@ public final class Pages {
 
     private Pages() { }
 
+    static void showStormAlert(javafx.scene.Node panel, Label name) {
+        model.HurricaneEvent storm = model.DataLoader.getHurricanes().stream()
+                .filter(event -> event.getStatus() == model.EventStatus.ACTIVE).findFirst().orElse(null);
+        panel.setVisible(storm != null);
+        panel.setManaged(storm != null);
+        if (storm != null) name.setText(storm.getName());
+    }
+
     /**
      * Switches the window to another page.
      * @param page FXML name without the .fxml extension
@@ -99,6 +107,12 @@ public final class Pages {
     static boolean save() {
         ButtonType retry = new ButtonType("Retry save");
         while (!app().saveData()) {
+            if (app().hasSaveConflict()) {
+                new Alert(Alert.AlertType.ERROR,
+                        "Another session saved newer data. Your changes were not saved. Reopen the app before making further changes.")
+                        .showAndWait();
+                return false;
+            }
             Alert alert = new Alert(Alert.AlertType.ERROR,
                     "The app could not save your changes. They are still in this session.",
                     retry, ButtonType.CLOSE);

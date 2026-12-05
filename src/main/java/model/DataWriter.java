@@ -1,32 +1,126 @@
 package model;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Date;
 import java.util.List;
 
-import org.json.simple.JSONArray;
-import org.json.simple.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Saves project data in JSON files.
  * @author Team Tech-vengers
  */
 public class DataWriter extends DataConstants {
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static byte[] loadedRevision;
+    private static boolean saveConflict;
+
     private DataWriter() { }
+
+    static synchronized void beginLoad() {
+        try {
+            loadedRevision = revision();
+            saveConflict = false;
+        } catch (IOException failure) {
+            throw new IllegalStateException("Could not read the saved application data.", failure);
+        }
+    }
+
+    static synchronized void finishLoad() {
+        try {
+            if (!Arrays.equals(loadedRevision, revision())) {
+                throw new IllegalStateException("Saved data changed while loading. Reopen the app and try again.");
+            }
+        } catch (IOException failure) {
+            throw new IllegalStateException("Could not verify the saved application data.", failure);
+        }
+    }
+
+    static synchronized boolean hasSaveConflict() { return saveConflict; }
+
+    static synchronized boolean saveState(List<User> users, List<Shelter> shelters, List<ReliefRequest> requests) {
+        return writeSession(() -> writeFile(STATE_FILE, Map.of(
+                "users", users.stream().map(DataWriter::userToJSON).toList(),
+                "shelters", shelters.stream().map(DataWriter::shelterToJSON).toList(),
+                "requests", requests.stream().map(DataWriter::requestToJSON).toList())));
+    }
+
+    private static synchronized boolean saveSection(String file, String key, List<Object> data) {
+        return writeSession(() -> {
+            Path state = Path.of(STATE_FILE);
+            if (!Files.exists(state)) return writeFile(file, data);
+            if (!(JSON.readTree(state.toFile()) instanceof ObjectNode document)) return false;
+            document.set(key, JSON.valueToTree(data));
+            return writeFile(STATE_FILE, document);
+        });
+    }
+
+    @FunctionalInterface
+    private interface SaveAction {
+        boolean write() throws IOException;
+    }
+
+    private static boolean writeSession(SaveAction action) {
+        Path lockFile = Path.of(STATE_FILE).toAbsolutePath().resolveSibling(".app-state.lock");
+        try {
+            Files.createDirectories(lockFile.getParent());
+            try (var channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                 var ignored = channel.lock()) {
+                byte[] current = revision();
+                saveConflict = loadedRevision != null && !Arrays.equals(loadedRevision, current);
+                if (saveConflict) {
+                    System.err.println("Saved data changed in another session. This session's changes were not saved.");
+                    return false;
+                }
+                if (!action.write()) return false;
+                loadedRevision = revision();
+                return true;
+            }
+        } catch (IOException failure) {
+            System.err.println("Could not save application data: " + failure.getMessage());
+            return false;
+        }
+    }
+
+    private static byte[] revision() throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            for (String name : Files.exists(Path.of(STATE_FILE))
+                    ? List.of(STATE_FILE) : List.of(USER_FILE, SHELTER_FILE, REQUEST_FILE)) {
+                Path file = Path.of(name);
+                byte[] contents = Files.exists(file) ? Files.readAllBytes(file) : new byte[0];
+                digest.update((byte) (Files.exists(file) ? 1 : 0));
+                digest.update(java.nio.ByteBuffer.allocate(Integer.BYTES).putInt(contents.length).array());
+                digest.update(contents);
+            }
+            return digest.digest();
+        } catch (NoSuchAlgorithmException failure) {
+            throw new IllegalStateException("Cannot check the saved data version.", failure);
+        }
+    }
 
     /**
      * Serializes the users to JSON and replaces the saved file after writing a temporary copy.
      * @param users user accounts to serialize to the users JSON file
      * @return true if the users JSON file was written successfully
      */
-    @SuppressWarnings("unchecked")
     public static boolean saveUsers(List<User> users) {
-        JSONArray data = new JSONArray();
+        List<Object> data = new ArrayList<>();
         for (User user : users) data.add(userToJSON(user));
-        return writeFile(USER_FILE, data);
+        return saveSection(USER_FILE, "users", data);
     }
 
     /**
@@ -42,11 +136,10 @@ public class DataWriter extends DataConstants {
      * @param shelters shelters to serialize to the shelters JSON file
      * @return true if the shelters JSON file was written successfully
      */
-    @SuppressWarnings("unchecked")
     public static boolean saveShelters(List<Shelter> shelters) {
-        JSONArray data = new JSONArray();
+        List<Object> data = new ArrayList<>();
         for (Shelter shelter : shelters) data.add(shelterToJSON(shelter));
-        return writeFile(SHELTER_FILE, data);
+        return saveSection(SHELTER_FILE, "shelters", data);
     }
 
     /**
@@ -54,11 +147,10 @@ public class DataWriter extends DataConstants {
      * @param requests relief requests to serialize to the requests JSON file
      * @return true if the requests JSON file was written successfully
      */
-    @SuppressWarnings("unchecked")
     public static boolean saveRequests(List<ReliefRequest> requests) {
-        JSONArray data = new JSONArray();
+        List<Object> data = new ArrayList<>();
         for (ReliefRequest request : requests) data.add(requestToJSON(request));
-        return writeFile(REQUEST_FILE, data);
+        return saveSection(REQUEST_FILE, "requests", data);
     }
 
     /**
@@ -74,13 +166,13 @@ public class DataWriter extends DataConstants {
      * @param data the JSON array to write
      * @return true if the file was written successfully, false if an error occurred
      */
-    private static boolean writeFile(String fileName, JSONArray data) {
+    private static boolean writeFile(String fileName, Object data) {
         Path target = Path.of(fileName).toAbsolutePath();
         Path temporary = null;
         try {
             Files.createDirectories(target.getParent());
             temporary = Files.createTempFile(target.getParent(), ".relief-", ".tmp");
-            Files.writeString(temporary, data.toJSONString(), StandardCharsets.UTF_8);
+            JSON.writeValue(temporary.toFile(), data);
             try {
                 Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -103,9 +195,8 @@ public class DataWriter extends DataConstants {
      * @param people the list of people
      * @return the JSON array
      */
-    @SuppressWarnings("unchecked")
-    private static JSONArray peopleJSON(List<Person> people) {
-        JSONArray data = new JSONArray();
+    private static List<Object> peopleJSON(List<Person> people) {
+        List<Object> data = new ArrayList<>();
         for (Person person : people) data.add(personToJSON(person));
         return data;
     }
@@ -114,11 +205,10 @@ public class DataWriter extends DataConstants {
      * @param pets the list of pets
      * @return the JSON array
      */
-    @SuppressWarnings("unchecked")
-    private static JSONArray petsJSON(List<Pet> pets) {
-        JSONArray data = new JSONArray();
+    private static List<Object> petsJSON(List<Pet> pets) {
+        List<Object> data = new ArrayList<>();
         for (Pet pet : pets) {
-            JSONObject item = new JSONObject();
+            Map<String, Object> item = new LinkedHashMap<>();
             item.put(PET_NAME, pet.name());
             item.put(PET_SPECIES, pet.species());
             data.add(item);
@@ -173,9 +263,8 @@ public class DataWriter extends DataConstants {
      * @param data the JSON array to write
      * @return true if the file was written successfully, false if an error occurred
      */
-    @SuppressWarnings("unchecked")
-    private static JSONObject userToJSON(User user) {
-        JSONObject json = new JSONObject();
+    private static Map<String, Object> userToJSON(User user) {
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put(USER_ID, user.getUserId().toString());
         json.put(USER_FIRST_NAME, user.getFirstName());
         json.put(USER_LAST_NAME, user.getLastName());
@@ -183,9 +272,9 @@ public class DataWriter extends DataConstants {
         json.put(USER_EMAIL, user.getEmail());
         json.put(USER_ADDRESS, user.getAddress());
         json.put(USER_USERNAME, user.getUsername());
-        json.put(USER_PASSWORD, user.getPasswordHash());
+        json.put(USER_PASSWORD, user.passwordForStorage());
         json.put(USER_ROLES, enumArray(user.getRoles()));
-        JSONArray people = new JSONArray();
+        List<Object> people = new ArrayList<>();
         for (Person person : user.getAssociatedPeople()) people.add(personToJSON(person));
         json.put(ASSOCIATED_PEOPLE, people);
         json.put(VERIFICATION_STATUS, enumText(user.getVerificationStatus()));
@@ -208,13 +297,12 @@ public class DataWriter extends DataConstants {
      * @param person the Person object
      * @return the JSON object
      */
-    @SuppressWarnings("unchecked")
-    private static JSONObject personToJSON(Person person) {
-        JSONObject json = new JSONObject();
+    private static Map<String, Object> personToJSON(Person person) {
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put(PERSON_FIRST_NAME, person.getFirstName());
         json.put(PERSON_LAST_NAME, person.getLastName());
         json.put(PERSON_AGE, person.getAge());
-        JSONArray needs = new JSONArray();
+        List<Object> needs = new ArrayList<>();
         needs.addAll(person.getSpecialNeeds());
         json.put(PERSON_SPECIAL_NEEDS, needs);
         return json;
@@ -224,9 +312,8 @@ public class DataWriter extends DataConstants {
      * @param shelter the Shelter object
      * @return the JSON object
      */
-    @SuppressWarnings("unchecked")
-    private static JSONObject shelterToJSON(Shelter shelter) {
-        JSONObject json = new JSONObject();
+    private static Map<String, Object> shelterToJSON(Shelter shelter) {
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put(SHELTER_ID, shelter.getShelterId().toString());
         json.put(SHELTER_NAME, shelter.getName());
         json.put(SHELTER_ADDRESS, shelter.getAddress());
@@ -236,16 +323,16 @@ public class DataWriter extends DataConstants {
         json.put(SHELTER_ACCOMMODATIONS, enumArray(shelter.getAccommodations()));
         json.put(SHELTER_LAST_UPDATED, String.valueOf(shelter.getLastUpdated()));
         json.put("petCapacity", shelter.getPetCapacity());
-        JSONArray admissions = new JSONArray();
+        List<Object> admissions = new ArrayList<>();
         for (ShelterAdmission admission : shelter.getAdmissions()) {
-            JSONObject item = new JSONObject();
+            Map<String, Object> item = new LinkedHashMap<>();
             item.put("requestId", admission.requestId().toString());
             item.put("people", peopleJSON(admission.people()));
             item.put("pets", petsJSON(admission.pets()));
             admissions.add(item);
         }
         json.put("admissions", admissions);
-        JSONArray operators = new JSONArray();
+        List<Object> operators = new ArrayList<>();
         for (User user : shelter.getShelterOperators()) operators.add(user.getUsername());
         json.put(SHELTER_OPERATORS, operators);
         return json;
@@ -255,9 +342,8 @@ public class DataWriter extends DataConstants {
      * @param request the ReliefRequest object
      * @return the JSON object
      */
-    @SuppressWarnings("unchecked")
-    private static JSONObject requestToJSON(ReliefRequest request) {
-        JSONObject json = new JSONObject();
+    private static Map<String, Object> requestToJSON(ReliefRequest request) {
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put(REQUEST_ID, request.getRequestId().toString());
         json.put("familyMembers", peopleJSON(request.getFamilyMembers()));
         json.put(REQUEST_PETS, petsJSON(request.getPets()));
@@ -289,9 +375,8 @@ public class DataWriter extends DataConstants {
      * @param hurricane the HurricaneEvent object
      * @return the JSON object
      */
-    @SuppressWarnings("unchecked")
-    private static JSONObject hurricaneToJSON(HurricaneEvent hurricane) {
-        JSONObject json = new JSONObject();
+    private static Map<String, Object> hurricaneToJSON(HurricaneEvent hurricane) {
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put(HURRICANE_NAME, hurricane.getName());
         json.put(HURRICANE_START, dateText(hurricane.getStartDate()));
         json.put(HURRICANE_END, dateText(hurricane.getEndDate()));
@@ -319,9 +404,8 @@ public class DataWriter extends DataConstants {
      * @param values the list of strings
      * @return the JSON array
      */
-    @SuppressWarnings("unchecked")
-    private static JSONArray textArray(List<String> values) {
-        JSONArray data = new JSONArray();
+    private static List<Object> textArray(List<String> values) {
+        List<Object> data = new ArrayList<>();
         if (values != null) data.addAll(values);
         return data;
     }
@@ -330,9 +414,8 @@ public class DataWriter extends DataConstants {
      * @param values the list of enum values
      * @return the JSON array
      */
-    @SuppressWarnings("unchecked")
-    private static JSONArray enumArray(List<? extends Enum<?>> values) {
-        JSONArray data = new JSONArray();
+    private static List<Object> enumArray(List<? extends Enum<?>> values) {
+        List<Object> data = new ArrayList<>();
         if (values != null) for (Enum<?> value : values) data.add(enumText(value));
         return data;
     }

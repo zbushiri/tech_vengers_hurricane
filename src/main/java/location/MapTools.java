@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,10 +49,35 @@ public class MapTools implements RoutingService {
      * @return the configured API key, or null when neither variable is set
      */
     private static String getApiKey() {
-        String key = System.getenv("HURRICANE_API");
-        return key == null || key.isBlank()
-                ? System.getenv("MAP_API_KEY")
-                : key;
+        for (String name : java.util.List.of("HURRICANE_API", "MAP_API_KEY")) {
+            String value = System.getenv(name);
+            if (value != null && !value.isBlank()) return value.strip();
+        }
+        // VS Code loads .env for us. A direct Maven launch does not.
+        try {
+            String legacyKey = null;
+            Path envFile = Path.of(".env");
+            if (!Files.exists(envFile)) {
+                envFile = Path.of(System.getProperty("user.home"), ".gamecock-relief", ".env");
+            }
+            for (String line : Files.readAllLines(envFile)) {
+                String[] assignment = line.strip().split("=", 2);
+                if (assignment.length != 2) continue;
+                String name = assignment[0].strip();
+                if (!name.equals("HURRICANE_API") && !name.equals("MAP_API_KEY")) continue;
+                String value = assignment[1].strip();
+                if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\""))
+                        || (value.startsWith("'") && value.endsWith("'")))) {
+                    value = value.substring(1, value.length() - 1).strip();
+                }
+                if (value.isBlank()) continue;
+                if (name.equals("HURRICANE_API")) return value;
+                legacyKey = value;
+            }
+            return legacyKey;
+        } catch (IOException unavailable) {
+            return null;
+        }
     }
 
     /**

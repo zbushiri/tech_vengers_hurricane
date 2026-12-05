@@ -37,7 +37,7 @@ public class AccountFactory {
             return null;
         }
 
-        User user = new User(username, password);
+        User user = new User(username, PasswordHash.encode(password));
         user.setFirstName(text(details, "firstName"));
         user.setLastName(text(details, "lastName"));
         user.setPhoneNumber(text(details, "phoneNumber"));

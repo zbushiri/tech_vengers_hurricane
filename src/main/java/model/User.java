@@ -3,7 +3,6 @@ package model;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -103,7 +102,7 @@ public class User {
      */
     public boolean login(String username, String passwordHash) {
         return this.username != null && this.username.equalsIgnoreCase(username)
-                && Objects.equals(this.passwordHash, passwordHash);
+                && PasswordHash.matches(this.passwordHash, passwordHash);
     }
 
 
@@ -153,11 +152,6 @@ public class User {
      * @param hurricane hurricane event to display
      */
     public static void getLatestInfo(HurricaneEvent hurricane) { System.out.println(hurricane); }
-    /**
-     * Prints the guidance-search placeholder message; no guidance search is performed.
-     */
-    public static void searchGuidanceContent() { System.out.println("Searching guidance content..."); }
-
     /**
      * Finds the nearest shelters based on the user's last known location.
      * 
@@ -230,6 +224,11 @@ public class User {
      * @return stored password text used for direct credential comparison
      */
     public String getPasswordHash() { return passwordHash; }
+
+    String passwordForStorage() {
+        passwordHash = PasswordHash.upgrade(passwordHash);
+        return passwordHash;
+    }
     /**
      * Returns the roles.
      * @return the roles

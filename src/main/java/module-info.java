@@ -8,7 +8,6 @@ module techvengers_hurricane {
     requires java.net.http;
     requires jdk.jsobject;
     requires com.fasterxml.jackson.databind;
-    requires json.simple;
     
     opens techvengers_hurricane to javafx.fxml;
     exports techvengers_hurricane;

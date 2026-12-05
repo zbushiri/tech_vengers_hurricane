@@ -41,12 +41,12 @@
                         <HBox spacing="10.0"><Label text="&#x2713;" styleClass="auth-check-icon" /><Label text="Request emergency assistance" wrapText="true" styleClass="auth-check" /></HBox>
                         <HBox spacing="10.0"><Label text="&#x2713;" styleClass="auth-check-icon" /><Label text="Respond to relief requests" wrapText="true" styleClass="auth-check" /></HBox>
                     </VBox>
-                    <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="alert-box">
+                    <HBox fx:id="stormAlert" alignment="CENTER_LEFT" spacing="14.0" styleClass="alert-box">
                         <StackPane styleClass="alert-icon"><Label text="&#x26A0;" /></StackPane>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                             <Label text="ACTIVE ALERT" styleClass="alert-kicker" />
-                            <Label text="Hurricane Scarlett" styleClass="alert-title" />
-                            <Label text="Shelters are open across the Midlands. Check status before you travel."
+                            <Label fx:id="stormName" styleClass="alert-title" />
+                            <Label text="Check current shelter availability before you travel."
                                    wrapText="true" styleClass="alert-body" />
                         </VBox>
                     </HBox>

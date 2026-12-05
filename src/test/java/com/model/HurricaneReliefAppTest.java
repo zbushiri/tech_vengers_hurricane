@@ -94,6 +94,7 @@ public class HurricaneReliefAppTest {
     }
 
     private void loadSeedData() throws IOException {
+        Files.deleteIfExists(dataDir.resolve("app-state.json"));
         clearSharedLists();
         for (String name : List.of("users", "shelters", "requests", "hurricanes")) {
             Files.copy(Path.of("json", name + ".json"), dataDir.resolve(name + ".json"),
@@ -160,7 +161,7 @@ public class HurricaneReliefAppTest {
     @Test
     public void initializeLoadsSeedUsers() throws IOException {
         loadSeedData();
-        assertEquals(12, UserList.getInstance().getUsers().size());    }
+        assertEquals(13, UserList.getInstance().getUsers().size());    }
 
     @Test
     public void initializeLoadsSeedShelters() throws IOException {
@@ -594,6 +595,50 @@ public class HurricaneReliefAppTest {
     public void unknownRequestCannotBeClaimed() {
         app.login("rosadelgado", "rosa2026");
         assertFalse(app.claimRequest(UUID.randomUUID()));
+    }
+
+    @Test public void staleSessionCannotOverwriteNewerState() throws IOException {
+        loadSeedData();
+        assertTrue(app.saveData());
+        Path state = dataDir.resolve("app-state.json");
+        String newerState = Files.readString(state) + System.lineSeparator();
+        Files.writeString(state, newerState);
+
+        assertFalse(app.saveData());
+        assertTrue(app.hasSaveConflict());
+        assertEquals(newerState, Files.readString(state));
+
+        loadSeedData();
+        assertFalse(app.hasSaveConflict());
+        assertTrue(app.saveData());
+    }
+
+    @Test public void profileSavePreservesOtherSectionsInTheSnapshot() throws IOException {
+        loadSeedData();
+        assertTrue(app.login("johndoe", "password123"));
+        assertTrue(app.saveData());
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        Path state = dataDir.resolve("app-state.json");
+        var original = json.readTree(state.toFile());
+
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.SAVED,
+                app.updateProfile("snapshot-test@example.com", "803-555-0100", app.getCurrentUser().getAddress()));
+
+        var updated = json.readTree(state.toFile());
+        assertEquals(original.get("requests"), updated.get("requests"));
+        assertEquals(original.get("shelters"), updated.get("shelters"));
+        assertNotEquals(original.get("users"), updated.get("users"));
+    }
+
+    @Test public void registeredPasswordsAreValidatedAndStoredAsHashes() {
+        assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_PASSWORD,
+                app.registerAccount(AccountRole.RESIDENT, accountDetails("newaccount", "weak")));
+        assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "newaccount",
+                        "password", "Strong!Example123", "email", "newaccount@example.com")));
+        User account = UserList.getInstance().getUser("newaccount");
+        assertNotEquals("Strong!Example123", account.getPasswordHash());
+        assertTrue(app.login("newaccount", "Strong!Example123"));
     }
 
     //verifyVolunteer and canVerifyVolunteers testing

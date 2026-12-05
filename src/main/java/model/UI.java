@@ -72,6 +72,7 @@ public class UI {
             showShelters(app.findNearestShelters(null, ShelterList.DEFAULT_RADIUS_MILES));
         } else if (choice.equals("3")) {
             app.markSafe();
+            saveChanges();
         } else if (choice.equals("4")) {
             showHurricane();
         } else if (choice.equals("5")) {
@@ -79,7 +80,7 @@ public class UI {
         } else if (choice.equals("6")) {
             app.logout();
         } else if (choice.equals("8") && app.canVerifyVolunteers()) {
-            app.verifyVolunteer(prompt("Volunteer's username: "));
+            if (app.verifyVolunteer(prompt("Volunteer's username: "))) saveChanges();
         } else if (choice.equals("9") && app.getCurrentUser().getRoles().contains(AccountRole.VOLUNTEER)) {
             myAssignmentsMenu();
         } else if (choice.equals("10")) {
@@ -118,8 +119,15 @@ public class UI {
             details.put("equipment", prompt("Equipment (comma separated): "));
             details.put("transportationAccess", String.valueOf("y".equalsIgnoreCase(prompt("Do you have transportation? (y/n) "))));
         }
-        if (app.createAccount(role, details)) {
-            app.login(details.get("username"), details.get("password"));
+        switch (app.registerAccount(role, details)) {
+            case CREATED -> app.login(details.get("username"), details.get("password"));
+            case INVALID_DETAILS -> System.out.println("Enter a username of at least six characters and complete the account details.");
+            case INVALID_EMAIL -> System.out.println("Enter a valid email address.");
+            case INVALID_ADDRESS -> System.out.println("Enter an address as Street, City, State ZIP.");
+            case INVALID_PASSWORD -> System.out.println(PasswordRules.MESSAGE);
+            case USERNAME_TAKEN -> System.out.println("That username is already in use.");
+            case EMAIL_TAKEN -> System.out.println("That email is already in use.");
+            case SAVE_FAILED -> printSaveFailure();
         }
     }
     /**
@@ -156,6 +164,7 @@ public class UI {
         for (int i = 0; i < petCount; i++) pets.add(new Pet(prompt("Pet name: "), prompt("Species (for example dog): ")));
         String medical = prompt("Medical assistance required, or Enter for none: ");
         ReliefRequest created = app.submitHouseholdRequest(types[typeChoice - 1], description, location, family, pets, medical);
+        if (created != null && !saveChanges()) return;
         System.out.println(created == null ? "Request could not be submitted." : "Request submitted: " + created.getRequestId() + " [" + created.getPriority() + "]");
     }
 
@@ -179,7 +188,8 @@ public class UI {
         ReliefRequest request = requests.get(choice - 1);
         showHousehold(request);
         if (volunteer && request.getStatus() == RequestStatus.SUBMITTED
-                && "y".equalsIgnoreCase(prompt("Claim this request? (y/n): "))) app.claimRequest(request.getRequestId());
+                && "y".equalsIgnoreCase(prompt("Claim this request? (y/n): "))
+                && app.claimRequest(request.getRequestId())) saveChanges();
     }
 
     /** Formats the current status and makes the assigned volunteer visible. */
@@ -249,7 +259,7 @@ public class UI {
         }
         int choice = number(prompt("Choose a request to cancel, or Enter to go back: "));
         if (choice >= 1 && choice <= requests.size()) {
-            app.cancelRequest(requests.get(choice - 1).getRequestId());
+            if (app.cancelRequest(requests.get(choice - 1).getRequestId())) saveChanges();
         }
     }
     /**
@@ -274,16 +284,23 @@ public class UI {
             ReliefRequest selected = myAssignments.get(choice - 1);
             showHousehold(selected);
             String action = prompt("1. Start working, 2. Attempt completion, 3. Find/select closest suitable shelter, 4. Export trip sheet, or Enter: ");
-            if ("1".equals(action)) app.startRequest(selected.getRequestId());
-            else if ("2".equals(action)) app.completeRequest(selected.getRequestId());
-            else if ("3".equals(action)) {
+            if ("1".equals(action)) {
+                if (app.startRequest(selected.getRequestId())) saveChanges();
+            } else if ("2".equals(action)) {
+                if (app.completeRequest(selected.getRequestId())) saveChanges();
+            } else if ("3".equals(action)) {
                 try {
                     Shelter shelter = app.findShelter(selected);
                     if (shelter == null) System.out.println("No shelter has all required services and space.");
                     else {
                         showShelters(List.of(shelter));
-                        if ("y".equalsIgnoreCase(prompt("Select this shelter? (y/n): ")))
-                            System.out.println(app.selectShelter(selected.getRequestId(), shelter) ? "Destination selected." : "Destination could not be selected.");
+                        if ("y".equalsIgnoreCase(prompt("Select this shelter? (y/n): "))) {
+                            if (!app.selectShelter(selected.getRequestId(), shelter)) {
+                                System.out.println("Destination could not be selected.");
+                            } else if (saveChanges()) {
+                                System.out.println("Destination selected.");
+                            }
+                        }
                     }
                 } catch (java.io.IOException e) { System.out.println("Cannot compare driving routes: " + e.getMessage()); }
             } else if ("4".equals(action)) {
@@ -315,10 +332,15 @@ public class UI {
         if (selected < 1 || selected > requests.size()) return;
         ReliefRequest request = requests.get(selected - 1); showHousehold(request);
         String action = prompt("1. Check in household, 2. Complete request, or Enter: ");
-        if ("1".equals(action)) System.out.println(app.checkIn(request.getRequestId(), shelter)
-                ? "Household and pets checked in; human occupancy is " + shelter.getOccupancy() : "Check-in denied: verify assignment, services, capacity, or an existing admission.");
-        else if ("2".equals(action)) app.completeRequest(request.getRequestId());
-        if (!app.saveData()) System.out.println("Saving failed; do not exit until saved data has been checked.");
+        if ("1".equals(action)) {
+            if (!app.checkIn(request.getRequestId(), shelter)) {
+                System.out.println(shelter.checkInProblem(request, app.getCurrentUser()));
+            } else if (saveChanges()) {
+                System.out.println("Household checked in; human occupancy is " + shelter.getOccupancy());
+            }
+        } else if ("2".equals(action) && app.completeRequest(request.getRequestId())) {
+            saveChanges();
+        }
     }
 
     /**
@@ -358,6 +380,18 @@ public class UI {
         this.app = app;
     }
 
+    private boolean saveChanges() {
+        if (app.saveData()) return true;
+        printSaveFailure();
+        return false;
+    }
+
+    private void printSaveFailure() {
+        System.err.println(app.hasSaveConflict()
+                ? "Another session saved newer data. Reopen this program before making further changes."
+                : "Changes could not be saved.");
+    }
+
     /**
      * Displays terminal menus until the user exits, saving changes after menu actions.
      */
@@ -372,13 +406,11 @@ public class UI {
             } catch (IllegalArgumentException | IllegalStateException e) {
                 System.out.println(e.getMessage());
             }
-            if (!app.saveData()) System.err.println("Changes could not be fully saved.");
         }
 
         if (app.getCurrentUser() != null) {
             app.logout();
         }
-        if (!app.saveData()) System.err.println("Changes could not be fully saved.");
         System.out.println("Goodbye!");
     }
 

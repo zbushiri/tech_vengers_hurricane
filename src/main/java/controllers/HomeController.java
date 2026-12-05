@@ -9,6 +9,14 @@ import techvengers_hurricane.App;
  * @author Team Tech-vengers
  */
 public class HomeController {
+    @FXML private javafx.scene.layout.HBox stormAlert;
+    @FXML private javafx.scene.control.Label stormName;
+
+    @FXML
+    private void initialize() {
+        Pages.showStormAlert(stormAlert, stormName);
+    }
+
     /**
      * Creates the controller for the home screen.
      */

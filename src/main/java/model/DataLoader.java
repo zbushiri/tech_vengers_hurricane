@@ -2,6 +2,8 @@ package model;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,8 +28,12 @@ public class DataLoader extends DataConstants {
 
     private DataLoader() { }
 
-    private static JsonNode readArray(String file) throws IOException {
-        JsonNode data = JSON.readTree(new File(file));
+    static JsonNode readArray(String file) throws IOException {
+        Path state = Path.of(STATE_FILE);
+        String name = Path.of(file).getFileName().toString();
+        JsonNode data = !name.equals("hurricanes.json") && Files.exists(state)
+                ? JSON.readTree(state.toFile()).path(name.substring(0, name.length() - 5))
+                : JSON.readTree(new File(file));
         if (data == null || !data.isArray()) throw new IOException("Expected a JSON array in " + file);
         return data;
     }

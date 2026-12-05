@@ -13,11 +13,6 @@
 <dependencies>
 
     <dependency>
-        <groupId>com.googlecode.json-simple</groupId>
-        <artifactId>json-simple</artifactId>
-        <version>1.1.1</version>
-    </dependency>
-    <dependency>
         <groupId>junit</groupId>
         <artifactId>junit</artifactId>
         <version>4.13.2</version>
@@ -47,6 +42,19 @@
 </dependencies>
 
 <build>
+<resources>
+    <resource><directory>src/main/resources</directory></resource>
+    <resource>
+        <directory>json</directory>
+        <targetPath>seed</targetPath>
+        <includes>
+            <include>users.json</include>
+            <include>shelters.json</include>
+            <include>requests.json</include>
+            <include>hurricanes.json</include>
+        </includes>
+    </resource>
+</resources>
 <plugins>
 <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-javadoc-plugin</artifactId><version>3.12.0</version>
 <configuration><show>package</show><doclint>all</doclint><failOnWarnings>true</failOnWarnings></configuration></plugin>
@@ -64,14 +72,26 @@
 <configuration>
 <mainClass>${app.mainClass}</mainClass>
 </configuration>
+<executions>
+    <execution>
+        <id>package-desktop</id>
+        <configuration>
+            <executable>${java.home}/bin/java</executable>
+            <classpathScope>runtime</classpathScope>
+            <arguments>
+                <argument>-cp</argument>
+                <classpath/>
+                <argument>${project.basedir}/scripts/PackageDesktop.java</argument>
+            </arguments>
+        </configuration>
+    </execution>
+</executions>
 </plugin>
 <plugin>
 <groupId>org.openjfx</groupId>
 <artifactId>javafx-maven-plugin</artifactId>
 <version>${javafx.maven.plugin.version}</version>
 <configuration>
-<jlinkImageName>hurricanejavafx</jlinkImageName>
-<launcher>launcher</launcher>
 <mainClass>techvengers_hurricane/techvengers_hurricane.App</mainClass>
 <options>
 <option>--enable-native-access=javafx.graphics</option>

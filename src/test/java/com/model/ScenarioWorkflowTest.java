@@ -39,6 +39,7 @@ public class ScenarioWorkflowTest {
     }
 
     @Before public void loadFreshSeeds() throws IOException {
+        Files.deleteIfExists(data.resolve("app-state.json"));
         UserList.getInstance().getUsers().clear();
         ShelterList.getInstance().getShelters().clear();
         ReliefRequestCatalog.getInstance().getRequests().clear();

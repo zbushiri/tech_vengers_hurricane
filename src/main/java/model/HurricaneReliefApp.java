@@ -54,10 +54,12 @@ public class HurricaneReliefApp {
      * requests that are already loaded are kept; hurricanes are always reread.
      */
     public void loadData() {
+        DataWriter.beginLoad();
         userList = DataLoader.getUsers();
         shelterList = DataLoader.getShelters();
         reliefRequestCatalog = DataLoader.getRequests();
         hurricanes = DataLoader.getHurricanes();
+        DataWriter.finishLoad();
         System.out.println("Data loaded: " + userList.getUsers().size() + " users, "
                 + shelterList.getShelters().size() + " shelters, "
                 + reliefRequestCatalog.getRequests().size() + " requests, "
@@ -69,11 +71,10 @@ public class HurricaneReliefApp {
      * @return true only if users, shelters and requests were all saved successfully
      */
     public boolean saveData() {
-        boolean usersSaved = userList.save();
-        boolean sheltersSaved = shelterList.save();
-        boolean requestsSaved = reliefRequestCatalog.save();
-        return usersSaved && sheltersSaved && requestsSaved;
+        return DataWriter.saveState(userList.getUsers(), shelterList.getShelters(), reliefRequestCatalog.getRequests());
     }
+
+    public boolean hasSaveConflict() { return DataWriter.hasSaveConflict(); }
 
     /**
      * Authenticates an account and makes it the current user.
@@ -187,7 +188,7 @@ public class HurricaneReliefApp {
 
     /** Results of registering a new account. */
     public enum RegistrationResult {
-        CREATED, INVALID_DETAILS, INVALID_EMAIL, USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
+        CREATED, INVALID_DETAILS, INVALID_EMAIL, INVALID_PASSWORD, INVALID_ADDRESS, USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
     }
 
     /**
@@ -197,6 +198,13 @@ public class HurricaneReliefApp {
      * @return the result of the registration attempt
      */
     public RegistrationResult registerAccount(AccountRole role, Map<String, ?> details) {
+        if (details == null) return RegistrationResult.INVALID_DETAILS;
+        if (!(details.get("password") instanceof String password) || !PasswordRules.isValid(password)
+                || !password.equals(password.strip())) return RegistrationResult.INVALID_PASSWORD;
+        Object address = details.get("address");
+        if (address != null && !address.toString().isBlank() && !validAddress(address.toString())) {
+            return RegistrationResult.INVALID_ADDRESS;
+        }
         User user = AccountFactory.createAccount(role, details);
         if (user == null) return RegistrationResult.INVALID_DETAILS;
         String email = user.getEmail();

@@ -29,6 +29,8 @@ public abstract class DataConstants {
     /**
      * Path to the saved hurricane JSON file.
      */
+    protected static final String STATE_FILE = JSON_FOLDER + "app-state.json";
+
     protected static final String HURRICANE_FILE = JSON_FOLDER + "hurricanes.json";
 
     /**

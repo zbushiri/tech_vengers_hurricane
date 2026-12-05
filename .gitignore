@@ -37,3 +37,9 @@ docs/Test-Reasoning.xlsx
 demo-data/
 trip-sheets/
 trip-sheet*.txt
+
+tripsheets/
+json/app-state.json
+json/.relief-*.tmp
+
+json/.app-state.lock

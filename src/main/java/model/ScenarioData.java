@@ -3,7 +3,6 @@ package model;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 import location.MapTools;
@@ -52,8 +51,8 @@ final class ScenarioData {
         Path snapshot = directory.resolve("snapshots").resolve(phase);
         Files.createDirectories(snapshot);
         for (String name : JSON_FILES) {
-            Files.copy(directory.resolve(name + ".json"), snapshot.resolve(name + ".json"),
-                    StandardCopyOption.REPLACE_EXISTING);
+            String json = DataLoader.readArray(directory.resolve(name + ".json").toString()).toPrettyString();
+            Files.writeString(snapshot.resolve(name + ".json"), json);
         }
     }
 
