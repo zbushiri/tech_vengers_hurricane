@@ -30,22 +30,6 @@ public class HurricaneEvent {
     }
 
     /**
-     * Issues an advisory for the hurricane event.
-     * @param message The advisory message.
-     */
-    public static void issueAdvisory(String message) {
-        System.out.println("Advisory issued: " + message);
-    }
-
-    /**
-     * Refreshes the storm data for the hurricane event.
-     */
-    public static void refreshStormData() {
-        System.out.println("Storm data refreshed.");
-    }
-
-
-    /**
      * Gets the name of the hurricane event.
      * @return The name of the hurricane event.
      */

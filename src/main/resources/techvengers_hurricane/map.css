@@ -29,7 +29,31 @@ body { font-family: "DM Sans", "Segoe UI", Arial, sans-serif; background: #f6f6f
 .pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
     border: 3px solid white; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
 .pin span { display: block; transform: rotate(45deg); color: white; font: 700 17px/24px Arial, sans-serif; text-align: center; }
-.pin-shelter { background: #73000a; }
+.pin-shelter {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    background: #73000a;
+}
+.pin-shelter span {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    font-size: 0;
+    line-height: 0;
+}
+.pin-shelter span::before,
+.pin-shelter span::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 1px;
+}
+.pin-shelter span::before { width: 12px; height: 2px; }
+.pin-shelter span::after { width: 2px; height: 12px; }
 .pin-start { background: #171717; }
 .pin-usc { background: #5f5c5a; }
 

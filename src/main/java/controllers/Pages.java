@@ -28,7 +28,6 @@ import model.RequestStatus;
 import model.RequestType;
 import model.Shelter;
 import model.ShelterList;
-import model.ShelterStatus;
 import model.User;
 import model.VolunteerProfile;
 import techvengers_hurricane.App;
@@ -51,9 +50,11 @@ public final class Pages {
     private static final List<Runnable> distanceCallbacks = new ArrayList<>();
     private static boolean loadingMiles;
     private static int distanceGeneration;
+    private static String distanceOrigin;
 
     static void resetDistances() {
         distanceGeneration++;
+        distanceOrigin = null;
         miles = Map.of();
         loadingMiles = false;
         distanceCallbacks.clear();
@@ -74,9 +75,15 @@ public final class Pages {
      * @param page FXML name without the .fxml extension
      */
     static void go(String page) {
+        String previous = current;
         current = page;
         try {
-            App.setRoot(page);
+            if ("shelters".equals(page)) {
+                App.showShelterMap("shelters".equals(previous) || "shelterdetails".equals(previous)
+                        ? "rolehome" : previous);
+            } else {
+                App.setRoot(page);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -332,13 +339,23 @@ public final class Pages {
      * @param shelter the shelter
      * @return true when open
      */
-    static boolean isOpen(Shelter shelter) { return shelter.getStatus() == ShelterStatus.OPEN; }
+    static boolean isOpen(Shelter shelter) { return shelter.hasSpace(); }
+
+    static Label shelterStatusPill(Shelter shelter) {
+        return switch (shelter.getStatus()) {
+            case OPEN -> pill("Open", "green");
+            case FULL -> pill("Full", "gold");
+            case CLOSED -> pill("Closed", "alert");
+        };
+    }
 
     /**
      * Driving miles from the user's address, once loaded.
      * @param shelter the shelter
      * @return miles, or null when not known yet
      */
+    static boolean isLoadingDistances() { return loadingMiles; }
+
     static Double miles(Shelter shelter) { return miles.get(shelter.getShelterId()); }
 
     /**
@@ -346,6 +363,12 @@ public final class Pages {
      * @param shelter the shelter
      * @return the text
      */
+    static String addressWithDistance(Shelter shelter) {
+        Double distance = miles(shelter);
+        return distance == null ? shelter.getAddress()
+                : shelter.getAddress() + String.format(" · %.1f miles away", distance);
+    }
+
     static String distance(Shelter shelter) {
         Double miles = miles(shelter);
         return miles == null ? "Distance unavailable" : String.format("%.1f mi", miles);
@@ -356,22 +379,52 @@ public final class Pages {
      * @param done runs on the UI thread when finished
      */
     static void loadDistances(Runnable done) {
-        if (!miles.isEmpty() || user() == null) return;
+        User current = user();
+        if (current != null) loadDistances(Address.fromString(current.getDepartureAddress()), done);
+    }
+
+    static void loadDistances(Address start, Runnable done) {
+        if (start != null) loadDistances(start.toString(), end -> MapTools.getInstance().route(start, end), done);
+    }
+
+    static void loadDeviceDistances(location.Coordinates start, Runnable done) {
+        String origin = start.getLatitude() + "," + start.getLongitude();
+        loadDistances(origin, end -> MapTools.getInstance().routeFromDevice(start, end), done);
+    }
+
+    @FunctionalInterface
+    private interface DistanceRoute {
+        location.RoutePlan to(Address end) throws IOException;
+    }
+
+    private static void loadDistances(String origin, DistanceRoute route, Runnable done) {
+        if (!origin.equals(distanceOrigin)) {
+            resetDistances();
+            distanceOrigin = origin;
+        }
+        if (loadingMiles) {
+            distanceCallbacks.add(done);
+            return;
+        }
+        if (!miles.isEmpty()) return;
         distanceCallbacks.add(done);
-        if (loadingMiles) return;
         loadingMiles = true;
         int generation = distanceGeneration;
-        String from = user().getDepartureAddress();
         List<Shelter> destinations = new ArrayList<>(shelters());
         Thread worker = new Thread(() -> {
             Map<UUID, Double> results = new HashMap<>();
-            Address start = Address.fromString(from);
             for (Shelter shelter : destinations) {
                 try {
                     Address end = Address.fromString(shelter.getAddress());
-                    if (start != null && end != null) {
-                        double meters = MapTools.getInstance().route(start, end).distanceMeters();
+                    if (end != null) {
+                        double meters = route.to(end).distanceMeters();
                         results.put(shelter.getShelterId(), meters / ShelterList.METERS_PER_MILE);
+                        Map<UUID, Double> snapshot = Map.copyOf(results);
+                        Platform.runLater(() -> {
+                            if (generation != distanceGeneration) return;
+                            miles = snapshot;
+                            List.copyOf(distanceCallbacks).forEach(Runnable::run);
+                        });
                     }
                 } catch (IOException | RuntimeException e) {
                     // Leave this shelter without a distance.

@@ -1,7 +1,6 @@
 package techvengers_hurricane;
 
 import java.io.IOException;
-import java.util.ArrayList;
 
 import controllers.MapController;
 import location.Address;
@@ -21,9 +20,7 @@ import model.User;
  * @author Team Tech-vengers
  */
 public class App extends Application {
-    /** Default starting point used by the Figma map demo. */
-    private static final String USC_ADDRESS =
-            "1400 Greene Street, Columbia, SC 29208";
+
     /**
      * Creates the JavaFX template application.
      */
@@ -69,7 +66,12 @@ public class App extends Application {
         showShelterMap(null);
     }
 
-    private static void showShelterMap(String backScene) throws IOException {
+    /**
+     * Opens the shelter map with a return destination.
+     * @param backScene page to return to
+     * @throws IOException if the map screen cannot load
+     */
+    public static void showShelterMap(String backScene) throws IOException {
         FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
         Parent root = loader.load();
         MapController controller = loader.getController();
@@ -77,14 +79,7 @@ public class App extends Application {
         controller.setRouteStart(getRouteStart());
         scene.setRoot(root);
 
-        ArrayList<Address> addresses = new ArrayList<>();
-        for (Shelter shelter : getReliefApp().getShelters()) {
-            Address address = Address.fromString(shelter.getAddress());
-            if (address != null) addresses.add(address);
-        }
-        if (!addresses.isEmpty()) {
-            controller.showAddressesOnMap(addresses.toArray(new Address[0]));
-        }
+        controller.showShelters(getReliefApp().getShelters());
     }
     
     /**
@@ -99,8 +94,9 @@ public class App extends Application {
         scene.setRoot(root);
 
         Address start = getRouteStart();
-        Address end = Address.fromString(shelter.getAddress());
-        controller.showRouteOnMap(start, end);
+        controller.setRouteStart(start);
+        controller.showShelters(getReliefApp().getShelters());
+        controller.selectShelter(shelter);
     }
 
     /**
@@ -136,7 +132,7 @@ public class App extends Application {
     private static Address getRouteStart() {
         User user = getReliefApp().getCurrentUser();
         Address start = user == null ? null : Address.fromString(user.getDepartureAddress());
-        return start == null ? Address.fromString(USC_ADDRESS) : start;
+        return start == null ? Address.fromString(HurricaneReliefApp.DEFAULT_DEPARTURE_ADDRESS) : start;
     }
 
     /**

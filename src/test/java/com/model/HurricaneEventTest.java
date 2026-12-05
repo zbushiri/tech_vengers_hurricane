@@ -8,28 +8,19 @@ import org.junit.Test;
 
 import model.*;
 
-import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
-import java.io.PrintStream;
 import java.util.TimeZone;
 
 public class HurricaneEventTest {
     private HurricaneEvent hurricane;
-    private PrintStream originalOut;
     private TimeZone originalTimeZone;
-    private ByteArrayOutputStream output;
-    private PrintStream capturedOut;
 
     @Before 
     public void setup() {
-        originalOut = System.out;
         originalTimeZone = TimeZone.getDefault();
 
-        output = new ByteArrayOutputStream();
-        capturedOut = new PrintStream(output);
-        System.setOut(capturedOut);
 
         hurricane = new HurricaneEvent(
             "Helene",
@@ -41,8 +32,6 @@ public class HurricaneEventTest {
     }
     @After
     public void tearDown() {
-        System.setOut(originalOut);
-        capturedOut.close();
         TimeZone.setDefault(originalTimeZone);
     }
 
@@ -105,22 +94,4 @@ public class HurricaneEventTest {
             display.contains("endDate=2026-10-28"));
     }
 
-    @Test
-    public void issueAdvisoryPrintsMessage() {
-        HurricaneEvent.issueAdvisory("Seek shelter");
-
-        assertEquals("Advisory should print the supplied message",
-            "Advisory issued: Seek shelter" + System.lineSeparator(),
-            output.toString());
-    }
-
-    @Test
-    public void refreshStormDataPrintsConfirmation() {
-        HurricaneEvent.refreshStormData();
-
-        assertEquals("Refreshing should print a confirmation",
-            "Storm data refreshed." + System.lineSeparator(),
-            output.toString());
-    }
-    
 }

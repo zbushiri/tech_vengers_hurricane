@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Locate me | Gamecock Relief Network</title>
+    <script src="device-location.js" defer></script>
+    <style>
+        body { margin: 0; font: 1rem/1.55 system-ui, sans-serif; color: #fff; background: #181818; }
+        main { box-sizing: border-box; max-width: 38rem; margin: min(10vh, 6rem) auto; padding: 2rem; }
+        h1 { line-height: 1.2; margin: 0 0 1rem; }
+        p { color: #ddd; }
+        button { font: inherit; font-weight: 700; color: white; background: #73000a; border: 1px solid #a12b34;
+                 border-radius: .6rem; padding: .65rem 1.25rem; cursor: pointer; }
+        button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+        button:disabled { opacity: .65; cursor: default; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Use your location</h1>
+    <p>Share your current location with Gamecock Relief Network to find nearby shelters and calculate directions.</p>
+    <button id="share" type="button">Share my location</button>
+    <p id="status" role="status"></p>
+</main>
+</body>
+</html>

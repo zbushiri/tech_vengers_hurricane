@@ -3,8 +3,6 @@ package controllers;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -20,7 +18,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import model.Accommodation;
 import model.Shelter;
-import model.User;
 import techvengers_hurricane.App;
 
 /**
@@ -45,14 +42,18 @@ public class ShelterDetailsController extends PageController {
         body.getChildren().add(back);
         Shelter shelter = Pages.selectedShelter;
         if (shelter == null) return;
+        body.getChildren().add(buildDetails(shelter, () -> Pages.go("shelterdetails")));
+    }
+
+    static VBox buildDetails(Shelter shelter, Runnable refresh) {
+        VBox content = new VBox(14);
+        content.setMinWidth(0);
         boolean open = Pages.isOpen(shelter);
         boolean pets = shelter.getAccommodations().contains(Accommodation.PET_FRIENDLY);
         boolean medical = shelter.getAccommodations().contains(Accommodation.MEDICAL_SUPPORT);
 
-        Region gap = new Region();
-        HBox.setHgrow(gap, Priority.ALWAYS);
-        HBox heading = new HBox(new VBox(2, Pages.label(Pages.distance(shelter) + " away", "rh-kicker"),
-                Pages.label(shelter.getName(), "pg-h2")), gap, SheltersController.statusPill(shelter));
+        VBox heading = new VBox(6, Pages.shelterStatusPill(shelter),
+                Pages.label(shelter.getName(), "pg-h2"));
         int capacity = Math.max(1, shelter.getCapacity());
         int occupied = shelter.getOccupancy();
         ProgressBar bar = new ProgressBar(Math.min(1.0, occupied / (double) capacity));
@@ -64,50 +65,18 @@ public class ShelterDetailsController extends PageController {
                         Pages.label(open ? shelter.getAvailableSpaces() + " beds left" : "Not accepting residents", "rh-value")),
                 bar, Pages.label(occupied + " of " + shelter.getCapacity() + " spaces currently occupied", "pg-small"));
         availability.getStyleClass().add("pg-review");
-        Label copied = Pages.label("", "pg-small");
-        Button directions = new Button(open ? "Get directions" : "Directions unavailable");
+        Label feedback = Pages.label("", "pg-small");
+        Button directions = new Button("Get directions");
         directions.getStyleClass().add("rh-btn-primary");
-        directions.setDisable(!open);
         directions.setOnAction(e -> {
-            Pages.copyDirections(shelter);
-            copied.setText("Google Maps directions link copied. Paste it into your browser.");
-        });
-        VBox overview = Pages.card(heading, Pages.label(shelter.getAddress(), "rh-muted"), availability, directions, copied);
-
-        Button fullMap = new Button("Open full map");
-        fullMap.getStyleClass().add("rh-btn-secondary");
-        fullMap.setOnAction(e -> {
             try {
                 App.showRouteMap(shelter);
             } catch (IOException ex) {
-                copied.setText("Could not open the map.");
+                feedback.setText("Could not open the route map.");
             }
         });
-        User user = Pages.user();
-        Region routeGap = new Region();
-        HBox.setHgrow(routeGap, Priority.ALWAYS);
-        HBox routeHeader = new HBox(24,
-                new VBox(2, Pages.label("Your location", "pg-small"),
-                        Pages.label(user == null ? "" : user.getDepartureAddress(), "rh-value")),
-                new VBox(2, Pages.label("Destination", "pg-small"), Pages.label(shelter.getName(), "rh-value")),
-                routeGap, fullMap);
-        routeHeader.setAlignment(Pos.CENTER_LEFT);
-        routeHeader.setStyle("-fx-padding: 14 18 14 18;");
-
-        Node mapView;
-        try {
-            Parent embedded = App.createShelterRouteMap(shelter);
-            if (embedded instanceof Region region) {
-                region.setPrefSize(Region.USE_COMPUTED_SIZE, 380);
-                region.setMinHeight(380);
-            }
-            mapView = embedded;
-        } catch (IOException ex) {
-            mapView = Pages.label("The map could not load. Use Open full map instead.", "rh-muted");
-        }
-        VBox route = new VBox(routeHeader, mapView);
-        route.getStyleClass().add("rh-card");
-        route.setStyle("-fx-padding: 0;");
+        VBox overview = Pages.card(heading, Pages.label(Pages.addressWithDistance(shelter), "rh-muted"),
+                availability, directions, feedback);
 
         GridPane services = new GridPane();
         services.setHgap(10);
@@ -129,20 +98,8 @@ public class ShelterDetailsController extends PageController {
                 Pages.label("Last verified " + verified + ". Call before traveling when possible.", "pg-small"));
         warning.getStyleClass().add("pg-warn");
 
-        GridPane grid = new GridPane();
-        grid.setHgap(24);
-        grid.setVgap(20);
-        javafx.scene.layout.ColumnConstraints wide = new javafx.scene.layout.ColumnConstraints();
-        wide.setPercentWidth(58);
-        javafx.scene.layout.ColumnConstraints narrow = new javafx.scene.layout.ColumnConstraints();
-        narrow.setPercentWidth(42);
-        grid.getColumnConstraints().addAll(wide, narrow);
-        grid.add(overview, 0, 0);
-        grid.add(new VBox(12, requirements, warning), 1, 0);
-        grid.add(route, 0, 1, 2, 1);
-        grid.add(servicesCard, 0, 2, 2, 1);
-        body.getChildren().add(grid);
-        if (Pages.isVolunteer()) {
+        content.getChildren().addAll(overview, servicesCard, requirements, warning);
+        if (Pages.app().getManagedShelters().contains(shelter)) {
             ComboBox<ShelterStatus> status = new ComboBox<>();
             status.getItems().setAll(ShelterStatus.values());
             status.setValue(shelter.getStatus());
@@ -168,12 +125,13 @@ public class ShelterDetailsController extends PageController {
                 } else if (!Pages.save()) {
                     result.setText("Updates could not be saved. Retry before closing the app.");
                 } else {
-                    Pages.go("shelterdetails");
+                    refresh.run();
                 }
             });
             controls.getChildren().addAll(save, result);
-            body.getChildren().add(Pages.card(controls));
+            content.getChildren().add(Pages.card(controls));
         }
+        return content;
     }
 
     /**

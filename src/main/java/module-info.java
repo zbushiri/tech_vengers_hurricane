@@ -6,6 +6,7 @@ module techvengers_hurricane {
     requires javafx.fxml;
     requires javafx.web;
     requires java.net.http;
+    requires jdk.httpserver;
     requires jdk.jsobject;
     requires com.fasterxml.jackson.databind;
     requires org.apache.pdfbox;
