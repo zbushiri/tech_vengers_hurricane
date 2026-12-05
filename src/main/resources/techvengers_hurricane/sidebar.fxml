@@ -26,11 +26,4 @@
         <Label text="Emergency assistance" styleClass="rh-help-small" />
         <Label text="Call 911" styleClass="rh-help-big" />
     </VBox>
-    <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="rh-profile">
-        <StackPane styleClass="rh-avatar"><Label fx:id="initialsLabel" styleClass="rh-avatar-text" /></StackPane>
-        <VBox>
-            <Label fx:id="nameLabel" styleClass="rh-side-name" />
-            <Label fx:id="emailLabel" styleClass="rh-side-email" />
-        </VBox>
-    </HBox>
 </VBox>

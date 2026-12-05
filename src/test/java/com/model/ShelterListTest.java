@@ -214,6 +214,17 @@ public class ShelterListTest {
                 () -> list.searchByProximity("25 Calhoun Street, Charleston, SC 29401", 10, brokenRoutes));
     }
 
+    @Test
+    public void searchByProximityKeepsNearbySheltersWhenAnotherRouteFails() {
+        addBoth();
+        RoutingService partialRoutes = (start, end) -> {
+            if (end.getStreet().contains("Bravo")) throw new IOException("Route unavailable");
+            return routes.route(start, end);
+        };
+        assertEquals(List.of(shelterA),
+                list.searchByProximity("25 Calhoun Street, Charleston, SC 29401", 10, partialRoutes));
+    }
+
     // ---------- filterByAccommodation ----------
 
     @Test

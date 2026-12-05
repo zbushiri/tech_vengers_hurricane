@@ -648,6 +648,20 @@ public class HurricaneReliefAppTest {
         assertNotEquals(original.get("users"), updated.get("users"));
     }
 
+    @Test public void registrationRejectsInvalidPhoneAndAllowsValidOrBlankPhone() {
+        assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_PHONE,
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "phoneaudit",
+                        "password", "Strong!Example123", "email", "phoneaudit@example.com", "phoneNumber", "abc")));
+        assertNull(UserList.getInstance().getUser("phoneaudit"));
+        assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "phoneaudit",
+                        "password", "Strong!Example123", "email", "phoneaudit@example.com",
+                        "phoneNumber", "+1 (803) 555-0145")));
+        assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "nophoneaudit",
+                        "password", "Strong!Example123", "email", "nophoneaudit@example.com", "phoneNumber", "")));
+    }
+
     @Test public void registeredPasswordsAreValidatedAndStoredAsHashes() {
         assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_PASSWORD,
                 app.registerAccount(AccountRole.RESIDENT, accountDetails("newaccount", "weak")));
@@ -1201,6 +1215,34 @@ public class HurricaneReliefAppTest {
         app.login("rosadelgado", "rosa2026");
         assertFalse(app.checkIn(request.getRequestId(), lackawanna));
         assertTrue(lackawanna.checkInProblem(request, app.getCurrentUser()).contains("does not need"));
+    }
+
+    @Test public void profileUpdateValidatesAllFieldsBeforeSaving() {
+        assertTrue(app.login("dcarter", "carter2026"));
+        User user = app.getCurrentUser();
+        String email = user.getEmail();
+        String phone = user.getPhoneNumber();
+        String address = user.getAddress();
+
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.INVALID_EMAIL,
+                app.updateProfile("invalid", "", ""));
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.INVALID_EMAIL,
+                app.updateProfile("sample@example..com", "", ""));
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.INVALID_PHONE,
+                app.updateProfile(email, "abc", HOME));
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.INVALID_ADDRESS,
+                app.updateProfile(email, "", "100 Assembly Street, Columbia, ZZ 29201"));
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.INVALID_ADDRESS,
+                app.updateProfile(email, "", "100 Assembly Street, Columbia, SC abc"));
+        assertEquals(email, user.getEmail());
+        assertEquals(phone, user.getPhoneNumber());
+        assertEquals(address, user.getAddress());
+
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.SAVED,
+                app.updateProfile("  " + email + "  ", "", ""));
+        assertEquals(email, user.getEmail());
+        assertEquals("", user.getPhoneNumber());
+        assertEquals("", user.getAddress());
     }
 
     @Test public void profileUpdateRejectsDuplicateEmailAndAllowsOwnEmail() {

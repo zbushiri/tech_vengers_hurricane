@@ -171,16 +171,26 @@ public class HurricaneReliefApp {
      * The result of updating the signed-in account.
      */
     public enum ProfileUpdateResult {
-        SAVED, INVALID_EMAIL, EMAIL_TAKEN, SAVE_FAILED
+        SAVED, INVALID_EMAIL, INVALID_PHONE, INVALID_ADDRESS, EMAIL_TAKEN, SAVE_FAILED
     }
 
     public ProfileUpdateResult updateProfile(String email, String phone, String address) {
         User user = currentUser;
         if (user == null) return ProfileUpdateResult.SAVE_FAILED;
+        TripContact contact = new TripContact("", phone, email);
+        email = contact.email();
+        phone = contact.phone();
+        address = address == null ? "" : address.strip();
         if (!UserList.isValidEmail(email)) return ProfileUpdateResult.INVALID_EMAIL;
+        if (!contact.hasValidPhone()) return ProfileUpdateResult.INVALID_PHONE;
+        location.Address postalAddress = location.Address.fromString(address);
+        if (!address.isEmpty() && (postalAddress == null || !postalAddress.hasPostalFormat())) {
+            return ProfileUpdateResult.INVALID_ADDRESS;
+        }
+        String updatedEmail = email;
         boolean emailTaken = userList.getUsers().stream()
-                .anyMatch(other -> other != user && (email.equalsIgnoreCase(other.getEmail())
-                        || email.equalsIgnoreCase(other.getUsername())));
+                .anyMatch(other -> other != user && (updatedEmail.equalsIgnoreCase(other.getEmail())
+                        || updatedEmail.equalsIgnoreCase(other.getUsername())));
         if (emailTaken) return ProfileUpdateResult.EMAIL_TAKEN;
 
         String previousEmail = user.getEmail();
@@ -198,7 +208,8 @@ public class HurricaneReliefApp {
 
     /** Results of registering a new account. */
     public enum RegistrationResult {
-        CREATED, INVALID_DETAILS, INVALID_EMAIL, INVALID_PASSWORD, INVALID_ADDRESS, USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
+        CREATED, INVALID_DETAILS, INVALID_EMAIL, INVALID_PASSWORD, INVALID_ADDRESS, INVALID_PHONE,
+        USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
     }
 
     /**
@@ -219,6 +230,7 @@ public class HurricaneReliefApp {
         if (user == null) return RegistrationResult.INVALID_DETAILS;
         String email = user.getEmail();
         if (!UserList.isValidEmail(email)) return RegistrationResult.INVALID_EMAIL;
+        if (!new TripContact("", user.getPhoneNumber(), "").hasValidPhone()) return RegistrationResult.INVALID_PHONE;
         if (userList.getUser(user.getUsername()) != null || userList.getUserByEmail(user.getUsername()) != null) {
             return RegistrationResult.USERNAME_TAKEN;
         }
@@ -565,8 +577,8 @@ public class HurricaneReliefApp {
             List<Person> people, List<Pet> pets, String medicalNeeds, String phone, String email) {
         User resident = currentUser;
         if (resident == null) return null;
-        TripContact contact = TripContact.fromAccount(resident, phone, email);
-        if (!contact.hasContactMethod() || !contact.hasValidEmail()) return null;
+        TripContact contact = TripContact.fromAccount(resident, phone, email).withDefaultEmail(resident.getEmail());
+        if (!contact.hasContactMethod() || !contact.hasValidPhone() || !contact.hasValidEmail()) return null;
         return submitHouseholdRequest(type, description, location, people, pets, medicalNeeds, contact);
     }
 

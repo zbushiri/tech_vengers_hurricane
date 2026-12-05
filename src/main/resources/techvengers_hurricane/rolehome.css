@@ -12,7 +12,12 @@
 .rh-help { -fx-background-color: #34070b; -fx-border-color: #a62a34; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 10 12 10 12; }
 .rh-help-small { -fx-text-fill: #ffb1b7; -fx-font-size: 11px; }
 .rh-help-big { -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; }
-.rh-profile { -fx-border-color: #353535 transparent transparent transparent; -fx-padding: 14 0 0 0; }
+.rh-profile { -fx-background-color: #202020; -fx-background-radius: 8; -fx-border-color: #353535; -fx-border-radius: 8; -fx-padding: 8; -fx-cursor: hand; }
+.rh-profile:hover { -fx-background-color: #292929; }
+.rh-profile-active, .rh-profile-active:hover { -fx-background-color: #34070b; -fx-border-color: #a62a34; }
+.rh-profile:focused { -fx-border-color: #ffb1b7; }
+.rh-profile-chevron { -fx-fill: transparent; -fx-stroke: #bdbdbd; -fx-stroke-width: 1.5; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.rh-profile:hover .rh-profile-chevron, .rh-profile:focused .rh-profile-chevron { -fx-stroke: white; }
 .rh-avatar { -fx-background-color: #73000a; -fx-background-radius: 17; -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34; }
 .rh-avatar-text { -fx-text-fill: white; -fx-font-weight: bold; }
 .rh-side-name { -fx-text-fill: white; -fx-font-weight: bold; }

@@ -90,7 +90,14 @@ public class UserList {
     }
 
     static boolean isValidEmail(String email) {
-        return email != null && email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+        if (email == null || email.length() > 254) return false;
+        int at = email.indexOf('@');
+        if (at < 1 || at > 64 || at != email.lastIndexOf('@')) return false;
+        String local = email.substring(0, at);
+        String domain = email.substring(at + 1);
+        return !local.startsWith(".") && !local.endsWith(".") && !local.contains("..")
+                && local.matches("[\\p{L}\\p{N}.!#$%&'*+/=?^_`{|}~-]+")
+                && domain.matches("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?\\.)+[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?");
     }
 
     // Stored accounts may predate the current registration rules.

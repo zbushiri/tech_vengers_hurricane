@@ -5,13 +5,16 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.TextField;
-import location.Address;
+import java.util.List;
 import model.User;
 
 /**
  * Supplies existing account information to the editable account scene shell.
  */
 public class AccountController {
+    private static final String FIELD_ERROR = "pg-input-error";
+    private static final String MESSAGE_ERROR = "pg-error-text";
+    @FXML private ProfileCardController profileCardController;
     @FXML private VBox volunteerReview;
     @FXML private Label nameLabel;
     @FXML private TextField emailField;
@@ -28,6 +31,11 @@ public class AccountController {
         emailField.setText(user.getEmail());
         phoneField.setText(user.getPhoneNumber());
         addressField.setText(user.getAddress());
+        for (TextField field : List.of(emailField, phoneField, addressField)) {
+            field.textProperty().addListener((observable, before, after) -> {
+                if (field.getStyleClass().remove(FIELD_ERROR)) showMessage("", false);
+            });
+        }
         loadVolunteerReviews();
     }
 
@@ -49,11 +57,11 @@ public class AccountController {
                 if (confirm.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL)
                         != javafx.scene.control.ButtonType.OK) return;
                 if (!Pages.app().verifyVolunteer(candidate.getUsername())) {
-                    messageLabel.setText("Could not verify this volunteer.");
+                    showMessage("Could not verify this volunteer.", true);
                 } else if (!Pages.save()) {
-                    messageLabel.setText("Verification could not be saved. Retry saving before closing the app.");
+                    showMessage("Verification could not be saved. Retry saving before closing the app.", true);
                 } else {
-                    messageLabel.setText("Volunteer verification saved.");
+                    showMessage("Volunteer verification saved.", false);
                     loadVolunteerReviews();
                 }
             });
@@ -69,30 +77,35 @@ public class AccountController {
     private void save() {
         User user = Pages.user();
         if (user == null) return;
-        String email = emailField.getText().trim();
-        String phone = phoneField.getText().trim();
-        String address = addressField.getText().trim();
-
-        if (phone.isEmpty()) {
-            messageLabel.setText("Enter a phone number.");
-            return;
+        for (TextField field : List.of(emailField, phoneField, addressField)) {
+            field.getStyleClass().remove(FIELD_ERROR);
         }
-        if (!address.isEmpty() && Address.fromString(address) == null) {
-            messageLabel.setText("Enter your address as Street, City, State ZIP.");
-            return;
-        }
-
         String previousAddress = user.getAddress();
-        switch (Pages.app().updateProfile(email, phone, address)) {
-            case INVALID_EMAIL -> messageLabel.setText("Enter a valid email address.");
-            case EMAIL_TAKEN -> messageLabel.setText("That email is already in use for sign-in.");
-            case SAVE_FAILED -> messageLabel.setText("Your changes could not be saved. Please try again.");
+        switch (Pages.app().updateProfile(emailField.getText(), phoneField.getText(), addressField.getText())) {
+            case INVALID_EMAIL -> showFieldError(emailField, "Enter a valid email address.");
+            case INVALID_PHONE -> showFieldError(phoneField, "Enter a US phone number with an area code, or leave it blank.");
+            case INVALID_ADDRESS -> showFieldError(addressField, "Enter your address as Street, City, State ZIP, or leave it blank.");
+            case EMAIL_TAKEN -> showFieldError(emailField, "That email is already in use for sign-in.");
+            case SAVE_FAILED -> showMessage(Pages.app().hasSaveConflict()
+                    ? "Another app session saved newer data. Reopen the app and try again."
+                    : "Your changes could not be saved. Please try again.", true);
             case SAVED -> {
-                if (!java.util.Objects.equals(previousAddress, user.getAddress())) {
-                    Pages.resetDistances();
-                }
-                messageLabel.setText("Your changes were saved.");
+                if (!java.util.Objects.equals(previousAddress, user.getAddress())) Pages.resetDistances();
+                profileCardController.refreshProfile();
+                showMessage("Your changes were saved.", false);
             }
         }
+    }
+
+    private void showFieldError(TextField field, String message) {
+        field.getStyleClass().add(FIELD_ERROR);
+        field.requestFocus();
+        showMessage(message, true);
+    }
+
+    private void showMessage(String message, boolean error) {
+        messageLabel.getStyleClass().remove(MESSAGE_ERROR);
+        if (error) messageLabel.getStyleClass().add(MESSAGE_ERROR);
+        messageLabel.setText(message);
     }
 }

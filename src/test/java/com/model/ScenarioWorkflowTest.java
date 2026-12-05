@@ -176,13 +176,17 @@ public class ScenarioWorkflowTest {
         assertTrue(app.login("contactresident", "Test!Password1"));
         List<Person> household = List.of(new Person("Sample", "Resident", 34, new ArrayList<>()));
 
-        assertNull(app.submitHouseholdRequest(RequestType.FOOD, "Need food", home, household, List.of(), "", "", ""));
+        assertNull(app.submitHouseholdRequest(RequestType.FOOD, "Need food", home, household, List.of(), "", "abc", ""));
+        assertNull(app.submitHouseholdRequest(RequestType.FOOD, "Need food", home, household, List.of(), "", "555-0145", ""));
+        var defaultEmail = app.submitHouseholdRequest(RequestType.OTHER, "Need help", home, household, List.of(), "", "", " ");
+        assertNotNull(defaultEmail);
+        assertEquals("account@example.com", defaultEmail.getTripContact().email());
         assertNull(app.submitHouseholdRequest(RequestType.FOOD, "Need food", home, household, List.of(), "", "", "invalid"));
         ReliefRequest emailOnly = app.submitHouseholdRequest(RequestType.FOOD, "Need food", home,
                 household, List.of(), "", "", "request@example.com");
         assertNotNull(emailOnly);
         ReliefRequest phoneOnly = app.submitHouseholdRequest(RequestType.SUPPLIES, "Need supplies", home,
-                household, List.of(), "", "803-555-0145", "");
+                household, List.of(), "", "+1 (803) 555-0145", "");
         assertNotNull(phoneOnly);
         app.logout();
 
@@ -202,11 +206,11 @@ public class ScenarioWorkflowTest {
         assertTrue(app.completeRequest(emailOnly.getRequestId()));
         assertTrue(app.claimRequest(phoneOnly.getRequestId()));
         var byPhone = app.exportTripSheetPdf(phoneOnly.getRequestId(), exports);
-        assertEquals(new TripContact("Sample Resident", "803-555-0145", ""), byPhone.request().getTripContact());
+        assertEquals(new TripContact("Sample Resident", "+1 (803) 555-0145", "account@example.com"), byPhone.request().getTripContact());
         try (var pdf = org.apache.pdfbox.Loader.loadPDF(byPhone.file().toFile())) {
             String text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
-            assertTrue(text.contains("803-555-0145"));
-            assertFalse(text.contains("account@example.com"));
+            assertTrue(text.contains("+1 (803) 555-0145"));
+            assertTrue(text.contains("account@example.com"));
         }
     }
 

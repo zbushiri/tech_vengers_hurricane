@@ -406,13 +406,16 @@ public final class Pages {
             distanceCallbacks.add(done);
             return;
         }
-        if (!miles.isEmpty()) return;
+        Map<UUID, Double> cached = miles;
+        List<Shelter> destinations = shelters().stream()
+                .filter(shelter -> !cached.containsKey(shelter.getShelterId()))
+                .toList();
+        if (destinations.isEmpty()) return;
         distanceCallbacks.add(done);
         loadingMiles = true;
         int generation = distanceGeneration;
-        List<Shelter> destinations = new ArrayList<>(shelters());
         Thread worker = new Thread(() -> {
-            Map<UUID, Double> results = new HashMap<>();
+            Map<UUID, Double> results = new HashMap<>(cached);
             for (Shelter shelter : destinations) {
                 try {
                     Address end = Address.fromString(shelter.getAddress());

@@ -123,6 +123,7 @@ public class UI {
             case CREATED -> app.login(details.get("username"), details.get("password"));
             case INVALID_DETAILS -> System.out.println("Enter a username of at least six characters and complete the account details.");
             case INVALID_EMAIL -> System.out.println("Enter a valid email address.");
+            case INVALID_PHONE -> System.out.println("Enter a US phone number with an area code, or leave it blank.");
             case INVALID_ADDRESS -> System.out.println("Enter an address as Street, City, State ZIP.");
             case INVALID_PASSWORD -> System.out.println(PasswordRules.MESSAGE);
             case USERNAME_TAKEN -> System.out.println("That username is already in use.");
@@ -166,8 +167,12 @@ public class UI {
         String medical = prompt("Medical assistance required, or Enter for none: ");
         User resident = app.getCurrentUser();
         String phone = requestContact("Callback phone", resident.getPhoneNumber());
-        String email = requestContact("Contact email", resident.getEmail());
-        TripContact contact = new TripContact("", phone, email);
+        String email = prompt("Contact email (Enter to use your account email): ");
+        TripContact contact = new TripContact("", phone, email).withDefaultEmail(resident.getEmail());
+        if (!contact.hasValidPhone()) {
+            System.out.println("Enter a US callback number with an area code, or leave it blank.");
+            return;
+        }
         if (!contact.hasContactMethod() || !contact.hasValidEmail()) {
             System.out.println("Enter a callback phone or a valid email address.");
             return;

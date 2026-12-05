@@ -20,7 +20,7 @@ import techvengers_hurricane.App;
  * @author nate sheffield
  */
 public class RoleHomeController {
-    @FXML private Label eyebrowLabel, titleLabel, badgeLabel;
+    @FXML private Label eyebrowLabel, titleLabel;
     @FXML private Label welcomeLabel, usernameLabel, emailLabel, phoneLabel, addressLabel, typeLabel;
     @FXML private Label sideKickerLabel, sideTitleLabel, sidePillLabel, sideBodyLabel, sideNoteLabel;
     @FXML private Label bottomKickerLabel, bottomTitleLabel, bottomPillLabel, bottomBodyLabel;
@@ -66,7 +66,6 @@ public class RoleHomeController {
     private void showResident() {
         eyebrowLabel.setText("Emergency relief resources");
         titleLabel.setText("Resident Home");
-        showHeaderName(App.getReliefApp().getCurrentUser());
         typeLabel.setText("Resident");
 
         sideKickerLabel.setText("NEAREST SHELTER");
@@ -93,7 +92,6 @@ public class RoleHomeController {
     private void showVolunteer(User user) {
         eyebrowLabel.setText("Resident requests ready for response");
         titleLabel.setText("Volunteer Home");
-        badgeLabel.setText("Relief volunteer");
         typeLabel.setText("Volunteer");
 
         boolean canClaim = user.getVolunteerProfile() != null && user.getVolunteerProfile().canClaimRequests();
@@ -154,7 +152,11 @@ public class RoleHomeController {
                 List<Shelter> shelters = App.getReliefApp().findNearestShelters("", 0);
                 if (shelters != null && !shelters.isEmpty()) nearest = shelters.get(0);
             } catch (RuntimeException e) {
-                nearest = null;
+                Platform.runLater(() -> {
+                    sideTitleLabel.setText("Nearby shelter distances unavailable");
+                    sideBodyLabel.setText("Open Find shelters to see the shelter list.");
+                });
+                return;
             }
             Shelter found = nearest;
             Platform.runLater(() -> {
@@ -221,15 +223,6 @@ public class RoleHomeController {
         App.getReliefApp().logout();
         Pages.resetDistances();
         App.setRoot("home");
-    }
-
-    /**
-     * Turns the top right header label into the plain bold name used on every other page.
-     * @param user the logged-in user
-     */
-    private void showHeaderName(User user) {
-        badgeLabel.setText(user.getFirstName() + " " + user.getLastName());
-        badgeLabel.getStyleClass().setAll("label", "pg-name");
     }
 
     /**

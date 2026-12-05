@@ -95,7 +95,7 @@ public class ShelterList {
      * @param location full departure address
      * @param radius maximum driving miles
      * @return shelters ordered by driving distance
-     * @throws IllegalStateException when driving distances are unavailable
+     * @throws IllegalStateException when no nearby shelter could be verified and a route lookup failed
      */
     public ArrayList<Shelter> searchByProximity(String location, double radius) {
         return searchByProximity(location, radius, MapTools.getInstance());
@@ -113,14 +113,19 @@ public class ShelterList {
         Address from = Address.fromString(location);
         if (from == null || radius < 0) throw new IllegalArgumentException("Enter a full street, city, state and ZIP, and a nonnegative radius.");
         java.util.Map<Shelter, Double> distances = new java.util.HashMap<>();
-        try {
-            for (Shelter shelter : shelters) {
-                if (shelter.hasSpace()) {
-                    double miles = routes.route(from, Address.fromString(shelter.getAddress())).distanceMeters() / METERS_PER_MILE;
-                    if (miles <= radius) distances.put(shelter, miles);
-                }
+        java.io.IOException routeFailure = null;
+        for (Shelter shelter : shelters) {
+            if (!shelter.hasSpace()) continue;
+            try {
+                double miles = routes.route(from, Address.fromString(shelter.getAddress())).distanceMeters() / METERS_PER_MILE;
+                if (miles <= radius) distances.put(shelter, miles);
+            } catch (java.io.IOException failure) {
+                routeFailure = failure;
             }
-        } catch (java.io.IOException e) { throw new IllegalStateException("Shelter distances unavailable: " + e.getMessage(), e); }
+        }
+        if (distances.isEmpty() && routeFailure != null) {
+            throw new IllegalStateException("Nearby shelter distances could not be verified.", routeFailure);
+        }
         return new ArrayList<>(distances.keySet().stream().sorted(java.util.Comparator.comparingDouble(distances::get)).toList());
     }
 

@@ -15,11 +15,13 @@
     <left><fx:include source="sidebar.fxml" /></left>
     <center>
         <VBox>
-            <HBox alignment="CENTER_LEFT" styleClass="rh-header">
+            <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="rh-header">
                 <VBox>
                     <Label text="Account" styleClass="rh-eyebrow" />
                     <Label text="Profile and account details" styleClass="rh-title" />
                 </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <fx:include fx:id="profileCard" source="profilecard.fxml" />
             </HBox>
             <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
                 <VBox styleClass="rh-content">
@@ -29,21 +31,21 @@
                         <Label text="Keep your contact details current so volunteers can reach you."
                                wrapText="true" styleClass="rh-muted" />
                         <Region minHeight="10.0" />
-                        <Label text="Email address" styleClass="field-label" />
-                        <TextField fx:id="emailField" />
-                        <Label text="Phone number" styleClass="field-label">
+                        <Label text="Email address (required)" styleClass="field-label" />
+                        <TextField fx:id="emailField" promptText="you@example.com" styleClass="pg-input" />
+                        <Label text="Phone number (optional)" styleClass="field-label">
                             <VBox.margin><Insets top="8.0" /></VBox.margin>
                         </Label>
-                        <TextField fx:id="phoneField" />
-                        <Label text="Home address" styleClass="field-label">
+                        <TextField fx:id="phoneField" promptText="(803) 555-0100" styleClass="pg-input" />
+                        <Label text="Home address (optional)" styleClass="field-label">
                             <VBox.margin><Insets top="8.0" /></VBox.margin>
                         </Label>
-                        <TextField fx:id="addressField" promptText="Street, City, State ZIP" />
+                        <TextField fx:id="addressField" promptText="Street, City, State ZIP" styleClass="pg-input" />
                         <HBox alignment="CENTER_LEFT" spacing="14.0">
                             <VBox.margin><Insets top="14.0" /></VBox.margin>
                             <Button text="Save changes" onAction="#save" styleClass="btn-primary" />
-                            <Label fx:id="messageLabel" wrapText="true" styleClass="rh-muted" />
                         </HBox>
+                        <Label fx:id="messageLabel" wrapText="true" maxWidth="Infinity" styleClass="rh-muted" />
                     </VBox>
                     <VBox fx:id="volunteerReview" spacing="10.0" maxWidth="640.0" styleClass="rh-card" />
                 </VBox>

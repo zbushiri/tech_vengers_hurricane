@@ -128,7 +128,7 @@ public class RequestFormController extends PageController {
                         householdArea),
                 field("Pets traveling", petsField),
                 field("Medical needs", medicalField),
-                Pages.label("How should the volunteer contact you? Enter a phone number or email.", "pg-small"),
+                Pages.label("How should the volunteer contact you? A blank email uses your account email. The callback phone is optional.", "pg-small"),
                 row(field("Callback phone", phoneField), field("Contact email", emailField)),
                 actions);
         card.setSpacing(14);
@@ -145,7 +145,9 @@ public class RequestFormController extends PageController {
         clearFieldErrors();
         show(pickupError, false);
         String problem = null;
-        TripContact enteredContact = new TripContact("", phoneField.getText(), emailField.getText());
+        User resident = Pages.user();
+        TripContact enteredContact = new TripContact("", phoneField.getText(), emailField.getText())
+                .withDefaultEmail(resident == null ? null : resident.getEmail());
         if (pickupField.getText().isBlank()) {
             problem = "Enter your pickup location before submitting.";
             pickupField.getStyleClass().add("pg-input-error");
@@ -155,6 +157,9 @@ public class RequestFormController extends PageController {
             markError(happenedArea);
         } else if (!enteredContact.hasContactMethod()) {
             problem = "Enter a callback phone number or an email address.";
+            markError(phoneField);
+        } else if (!enteredContact.hasValidPhone()) {
+            problem = "Enter a US callback number with an area code, or leave it blank.";
             markError(phoneField);
         } else if (!enteredContact.hasValidEmail()) {
             problem = "Enter a valid contact email or leave it blank.";

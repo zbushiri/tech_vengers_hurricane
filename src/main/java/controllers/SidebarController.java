@@ -2,9 +2,7 @@ package controllers;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import model.User;
 import techvengers_hurricane.App;
 
 /**
@@ -13,7 +11,6 @@ import techvengers_hurricane.App;
  */
 public class SidebarController {
     @FXML private VBox navBox;
-    @FXML private Label initialsLabel, nameLabel, emailLabel;
 
     /**
      * Creates the controller; JavaFX calls this when loading the FXML.
@@ -21,7 +18,7 @@ public class SidebarController {
     public SidebarController() { }
 
     /**
-     * Adds the role's links and the user's name to the sidebar.
+     * Adds the role's links to the sidebar.
      */
     @FXML
     private void initialize() {
@@ -36,19 +33,11 @@ public class SidebarController {
             link("My requests", "myrequests", "requestform", "requestsubmitted", "requestdetails");
             link("Find shelters", "shelters", "shelterdetails");
         }
-        link("Account", "account");
         Button logout = new Button("Log Out");
         logout.setMaxWidth(Double.MAX_VALUE);
         logout.getStyleClass().add("rh-nav");
         logout.setOnAction(e -> logout());
         navBox.getChildren().add(logout);
-
-        User user = Pages.user();
-        if (user != null) {
-            initialsLabel.setText(initial(user.getFirstName()) + initial(user.getLastName()));
-            nameLabel.setText(user.getFirstName() + " " + user.getLastName());
-            emailLabel.setText(user.getEmail());
-        }
     }
 
     /**
@@ -82,14 +71,5 @@ public class SidebarController {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-    }
-
-    /**
-     * Returns the first letter of a name in upper case.
-     * @param name the name
-     * @return the initial, or an empty string
-     */
-    private static String initial(String name) {
-        return name == null || name.isEmpty() ? "" : name.substring(0, 1).toUpperCase();
     }
 }

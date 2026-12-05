@@ -106,6 +106,10 @@ public class SignupController {
             case EMAIL_TAKEN -> errorLabel.setText("That email is already in use for sign-in.");
             case INVALID_PASSWORD -> errorLabel.setText(PasswordRules.MESSAGE);
             case INVALID_ADDRESS -> errorLabel.setText("Enter an address as Street, City, State ZIP.");
+            case INVALID_PHONE -> {
+                errorLabel.setText("Enter a US phone number with an area code, or leave it blank.");
+                phoneField.requestFocus();
+            }
             case INVALID_EMAIL -> errorLabel.setText("Enter a valid email address.");
             case INVALID_DETAILS -> errorLabel.setText("Choose a username with at least six characters.");
             case SAVE_FAILED -> errorLabel.setText("Could not save your account. Please try again.");

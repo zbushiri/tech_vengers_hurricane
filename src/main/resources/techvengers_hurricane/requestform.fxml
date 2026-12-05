@@ -26,7 +26,7 @@
                     </VBox>
                     <Region HBox.hgrow="ALWAYS" />
                     <Button fx:id="headerButton" visible="false" managed="false" styleClass="rh-btn-primary" />
-                    <Label fx:id="userLabel" styleClass="pg-name" />
+                    <fx:include source="profilecard.fxml" />
                 </HBox>
                 <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="pg-scroll">
                     <VBox fx:id="body" spacing="18.0" styleClass="pg-body" />

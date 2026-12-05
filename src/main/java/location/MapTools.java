@@ -251,19 +251,9 @@ public class MapTools implements RoutingService {
      * @throws IOException if the address is invalid
      */
     private static void requirePostalAddress(Address address) throws IOException {
-        if (address == null || !isAddressText(address.getStreet()) || !isAddressText(address.getCity())
-                || address.getState() == null || !address.getState().strip().matches("[A-Za-z]{2}")
-                || address.getZip() == null || !address.getZip().strip().matches("[0-9]{5}(-[0-9]{4})?")) {
+        if (address == null || !address.hasPostalFormat()) {
             throw new IOException("A valid street, city, state and ZIP are required.");
         }
-    }
-    /**
-     * Checks if the provided text is valid for an address.
-     * @param text The text to check
-     * @return true if the text is valid, false otherwise
-     */
-    private static boolean isAddressText(String text) {
-        return text != null && text.length() <= 255 && text.codePoints().anyMatch(Character::isLetterOrDigit);
     }
 
     /**

@@ -27,13 +27,13 @@
     </left>
     <center>
         <VBox>
-            <HBox alignment="CENTER_LEFT" styleClass="rh-header">
+            <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="rh-header">
                 <VBox>
                     <Label fx:id="eyebrowLabel" styleClass="rh-eyebrow" />
                     <Label fx:id="titleLabel" styleClass="rh-title" />
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
-                <Label fx:id="badgeLabel" styleClass="rh-pill, rh-pill-red" />
+                <fx:include source="profilecard.fxml" />
             </HBox>
             <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
             <GridPane hgap="18.0" vgap="18.0" styleClass="rh-content">

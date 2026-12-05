@@ -106,4 +106,16 @@ public class Address {
 
         return new Address(parts[0], parts[1], stateZip[0], stateZip[1]);
     }
+
+    /** Checks postal syntax before an address is saved or routed. */
+    public boolean hasPostalFormat() {
+        return isAddressText(street) && isAddressText(city) && state != null
+                && state.strip().toUpperCase(java.util.Locale.ROOT).matches(
+                        "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|AS|GU|MP|PR|VI")
+                && zip != null && zip.strip().matches("[0-9]{5}(-[0-9]{4})?");
+    }
+
+    private static boolean isAddressText(String text) {
+        return text != null && text.length() <= 255 && text.codePoints().anyMatch(Character::isLetterOrDigit);
+    }
 }

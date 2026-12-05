@@ -5,10 +5,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import model.User;
 
 /**
- * Base class for the pages after login: fills in the header and asks the page to build its body.
+ * Base class for the pages after login: asks the page to build its body.
  * @author nate sheffield
  */
 public abstract class PageController {
@@ -18,8 +17,6 @@ public abstract class PageController {
     @FXML protected Label eyebrowLabel;
     /** Page title. */
     @FXML protected Label titleLabel;
-    /** Logged-in user's name in the header. */
-    @FXML protected Label userLabel;
     /** Optional button in the header. */
     @FXML protected Button headerButton;
     /** Page contents. */
@@ -31,12 +28,10 @@ public abstract class PageController {
     protected PageController() { }
 
     /**
-     * Shows the user's name, then builds the page.
+     * Builds the page and fits its contents.
      */
     @FXML
     private void initialize() {
-        User user = Pages.user();
-        userLabel.setText(user == null ? "" : user.getFirstName() + " " + user.getLastName());
         build();
         Pages.fit(body);
     }
