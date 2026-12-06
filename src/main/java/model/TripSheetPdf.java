@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import location.RoutePlan;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -21,6 +22,10 @@ final class TripSheetPdf implements AutoCloseable {
     private static final Color GARNET = Color.decode("#73000A");
     private static final Color TEXT = Color.decode("#1F1F1F");
     private static final Color MUTED = Color.decode("#5F5C5A");
+    private static final float BOTTOM = 58;
+    private static final float BODY_LINE = 15;
+    private static final Color RULE = Color.decode("#DEDBD8");
+    private static final Color PAPER = Color.decode("#FAF7F7");
     private static final Color BLUSH = Color.decode("#F4E6E8");
 
     private final PDDocument document;
@@ -28,6 +33,7 @@ final class TripSheetPdf implements AutoCloseable {
     private final PDType0Font bold;
     private PDPageContentStream page;
     private float y;
+    private String requestType;
     private int pageNumber;
 
     private TripSheetPdf(PDDocument document) throws IOException {
@@ -43,7 +49,6 @@ final class TripSheetPdf implements AutoCloseable {
         try (PDDocument document = new PDDocument()) {
             document.getDocumentInformation().setTitle("Gamecock Relief Network - Trip Sheet");
             try (TripSheetPdf pdf = new TripSheetPdf(document)) {
-                pdf.startPage();
                 pdf.write(request, shelter, departureAddress, firstLeg, secondLeg);
             }
             Path file = Files.createTempFile(directory, "trip-sheet-" + request.getRequestId() + "-", ".pdf");
@@ -65,58 +70,108 @@ final class TripSheetPdf implements AutoCloseable {
             RoutePlan firstLeg, RoutePlan secondLeg)
             throws IOException {
         boolean transport = shelter != null;
+        requestType = transport ? "Shelter transport" : "Service assignment";
+        startPage();
         section(transport ? "Trip stops" : "Service visit");
-        value("Start", departureAddress);
-        value(transport ? "Pickup address" : "Service address", request.getLocation());
-        if (transport) value("Destination shelter", shelter.getName() + "\n" + shelter.getAddress());
+        stop("01", "Start", departureAddress);
+        stop("02", transport ? "Pickup address" : "Service address", request.getLocation());
+        if (transport) stop("03", "Destination shelter", shelter.getName() + "\n" + shelter.getAddress());
 
         if (request.getMedicalNeeds() != null && !request.getMedicalNeeds().isBlank()) {
-            section("Medical needs");
-            paragraph(request.getMedicalNeeds(), bold, 12, GARNET);
+            medicalNeeds(request.getMedicalNeeds());
         }
 
         TripSheetDetails details = TripSheetDetails.from(request);
-        section("Contact");
-        value("Resident contact", details.contact().name());
-        value("Callback phone", details.contact().phone());
-        value("Email", details.contact().email());
-
-        section("Household");
-        paragraph(details.householdSummary(), bold, 12, TEXT);
-        for (String person : details.people()) paragraph(person, regular, 11, TEXT);
-        for (String pet : details.pets()) paragraph(pet, regular, 11, TEXT);
-        if (!details.legacyPetNotes().isBlank()) value("Pet notes", details.legacyPetNotes());
-
+        section("Contacts");
         User volunteer = request.getAssignedVolunteer();
-        value("Volunteer", (volunteer.getFirstName() + " " + volunteer.getLastName()).strip());
-        String notes = request.getAssignmentNotes();
-        if (!notes.isBlank()) {
-            section("Assignment notes");
-            paragraph(notes, regular, 11, TEXT);
-        }
+        pair("Resident contact", details.contact().name(), "Volunteer",
+                (volunteer.getFirstName() + " " + volunteer.getLastName()).strip());
+        pair("Callback phone", details.contact().phone(), "Email", details.contact().email());
+
+        householdAndNotes(details, request.getAssignmentNotes());
+
         route(transport ? "Volunteer to pickup" : "Volunteer to service address", firstLeg);
         if (transport) route("Pickup to shelter", secondLeg);
     }
 
+    private record DetailLine(String text, PDType0Font font) { }
+
+    private void householdAndNotes(TripSheetDetails details, String notes) throws IOException {
+        float gap = 24;
+        float columnWidth = (WIDTH - gap) / 2;
+        float notesX = MARGIN + columnWidth + gap;
+        List<DetailLine> household = new ArrayList<>();
+        household.add(new DetailLine(details.peopleLabel(), bold));
+        for (String person : details.people()) {
+            for (String line : wrap(person, regular, 11, columnWidth)) household.add(new DetailLine(line, regular));
+        }
+        household.add(new DetailLine(details.petsLabel(), bold));
+        for (String pet : details.pets()) {
+            for (String line : wrap(pet, regular, 11, columnWidth)) household.add(new DetailLine(line, regular));
+        }
+        if (!details.legacyPetNotes().isBlank()) {
+            household.add(new DetailLine("Pet notes", bold));
+            for (String line : wrap(details.legacyPetNotes(), regular, 11, columnWidth)) {
+                household.add(new DetailLine(line, regular));
+            }
+        }
+        List<String> notesLines = wrap(notes.isBlank() ? "No assignment notes." : notes, regular, 11, columnWidth);
+        section("Household");
+        text("Assignment notes", bold, 14, TEXT, notesX, y + 10);
+        for (int row = 0; row < Math.max(household.size(), notesLines.size()); row++) {
+            if (y - BODY_LINE < BOTTOM) {
+                startPage();
+                if (row < household.size()) {
+                    section("Household (continued)");
+                } else {
+                    y -= 30;
+                }
+                if (row < notesLines.size()) text("Assignment notes (continued)", bold, 14, TEXT, notesX, y + 10);
+            }
+            if (row < household.size()) {
+                DetailLine line = household.get(row);
+                text(line.text(), line.font(), 11, TEXT, MARGIN, y - 11);
+            }
+            if (row < notesLines.size()) {
+                text(notesLines.get(row), regular, 11, notes.isBlank() ? MUTED : TEXT, notesX, y - 11);
+            }
+            y -= BODY_LINE;
+        }
+    }
+
     private void route(String title, RoutePlan route) throws IOException {
-        ensureRoom(83);
+        ensureRoom(72);
         section(title);
-        if (route == null || route.instructions().isEmpty()) {
-            paragraph("Directions unavailable. Use the trip addresses to plan this leg.", regular, 11, MUTED);
+        if (route == null) {
+            paragraph("Directions unavailable. Use the addresses above to plan this leg.", regular, 11, MUTED);
             return;
         }
-        paragraph(String.format(java.util.Locale.US, "%.1f mi", route.distanceMeters() / ShelterList.METERS_PER_MILE),
+
+        paragraph(String.format(Locale.US, "%.1f mi", route.distanceMeters() / ShelterList.METERS_PER_MILE),
                 bold, 11, GARNET);
-        int step = 1;
+        int number = 1;
         for (String instruction : route.instructions()) {
-            String entry = step++ + ".  " + instruction;
-            int lines = wrap(entry, regular, 11).size();
-            if (y - Math.min(lines * 16, 160) < 55) {
+            List<String> lines = wrap(instruction, regular, 11, WIDTH - 38);
+            float height = lines.size() * BODY_LINE + 4;
+            // Keep normal instructions intact and only split unusually long ones.
+            if (y - Math.min(height, 92) < BOTTOM) {
                 startPage();
                 section(title + " (continued)");
             }
-            paragraph(entry, regular, 11, TEXT);
-            y -= 3;
+            String step = Integer.toString(number++);
+            fill(MARGIN, y - 15, 25, 16, PAPER);
+            float numberWidth = bold.getStringWidth(step) * 10 / 1000;
+            text(step, bold, 10, GARNET, MARGIN + (25 - numberWidth) / 2, y - 11);
+            for (String line : lines) {
+                if (y - BODY_LINE - 4 < BOTTOM) {
+                    startPage();
+                    section(title + " (continued)");
+                }
+                text(line, regular, 11, TEXT, MARGIN + 36, y - 10);
+                y -= BODY_LINE;
+            }
+            y -= 4;
+            fill(MARGIN, y + 1, WIDTH, 0.5f, RULE);
         }
     }
 
@@ -126,43 +181,118 @@ final class TripSheetPdf implements AutoCloseable {
         document.addPage(next);
         page = new PDPageContentStream(document, next);
         pageNumber++;
+        float pageHeight = next.getMediaBox().getHeight();
+        fill(0, pageHeight - 5, next.getMediaBox().getWidth(), 5, GARNET);
+        text("GAMECOCK RELIEF NETWORK", bold, 10, GARNET, MARGIN, pageHeight - 34);
         if (pageNumber == 1) {
-            fill(0, 678, next.getMediaBox().getWidth(), 114, GARNET);
-            text("GAMECOCK RELIEF NETWORK", bold, 10, Color.WHITE, MARGIN, 750);
-            text("Volunteer trip sheet", bold, 28, Color.WHITE, MARGIN, 709);
+            text("Volunteer trip sheet", bold, 28, TEXT, MARGIN, pageHeight - 68);
+            text(requestType, regular, 12, MUTED, MARGIN, pageHeight - 88);
+            y = pageHeight - 106;
         } else {
-            fill(0, 736, next.getMediaBox().getWidth(), 56, GARNET);
-            text("Gamecock Relief Network  /  Volunteer trip sheet", bold, 14, Color.WHITE, MARGIN, 758);
+            text("Volunteer trip sheet", bold, 18, TEXT, MARGIN, pageHeight - 57);
+            y = pageHeight - 72;
         }
-        fill(MARGIN, 41, WIDTH, 1, BLUSH);
-        text("Gamecock Relief Network  /  Page " + pageNumber, regular, 9, MUTED, MARGIN, 27);
-        y = pageNumber == 1 ? 658 : 720;
+        fill(MARGIN, y, WIDTH, 0.75f, RULE);
+        y -= 8;
+        fill(MARGIN, 42, WIDTH, 0.75f, RULE);
+        text("Gamecock Relief Network", regular, 9, MUTED, MARGIN, 27);
+        String pageLabel = "Page " + pageNumber;
+        text(pageLabel, regular, 9, MUTED, MARGIN + WIDTH - regular.getStringWidth(pageLabel) * 9 / 1000, 27);
     }
 
     private void section(String title) throws IOException {
-        ensureRoom(64);
-        y -= 10;
-        fill(MARGIN, y - 25, WIDTH, 25, BLUSH);
-        text(title, bold, 14, GARNET, MARGIN + 9, y - 17);
-        y -= 39;
+        ensureRoom(60);
+        y -= 8;
+        text(title, bold, 14, TEXT, MARGIN, y - 12);
+        y -= 22;
     }
 
-    private void value(String label, String value) throws IOException {
-        ensureRoom(46);
-        paragraph(label, bold, 10, GARNET);
-        paragraph(orUnavailable(value), bold, 13, TEXT);
+    private void medicalNeeds(String value) throws IOException {
+        List<String> lines = wrap(value, regular, 11, WIDTH - 24);
+        float height = 39 + lines.size() * BODY_LINE;
+        if (height > 150) {
+            section("Medical needs");
+            paragraph(value, regular, 11, TEXT);
+            return;
+        }
+        ensureRoom(height);
         y -= 5;
+        fill(MARGIN, y - height + 10, WIDTH, height - 10, PAPER);
+        fill(MARGIN, y - height + 10, 2, height - 10, GARNET);
+        text("Medical needs", bold, 13, GARNET, MARGIN + 12, y - 16);
+        float baseline = y - 32;
+        for (String line : lines) {
+            text(line, regular, 11, TEXT, MARGIN + 12, baseline);
+            baseline -= BODY_LINE;
+        }
+        y -= height - 5;
     }
 
-    private void paragraph(String value, PDType0Font font, float size, Color color) throws IOException {
-        for (String line : wrap(value, font, size)) {
-            ensureRoom(size + 5);
-            text(line, font, size, color, MARGIN, y);
-            y -= size + 5;
+    private void stop(String number, String label, String value) throws IOException {
+        float indent = 40;
+        List<String> lines = wrap(orUnavailable(value), bold, 11, WIDTH - indent - 12);
+        float height = 30 + lines.size() * BODY_LINE;
+        // Very long legacy addresses still use the standard flowing layout.
+        if (height > 150) {
+            value(label, value);
+            return;
+        }
+        ensureRoom(height);
+        fill(MARGIN, y - height + 4, WIDTH, height - 4, PAPER);
+        fill(MARGIN, y - height + 4, 2, height - 4, BLUSH);
+        text(number, bold, 11, GARNET, MARGIN + 12, y - 23);
+        text(label, bold, 9, GARNET, MARGIN + indent, y - 13);
+        float baseline = y - 28;
+        for (String line : lines) {
+            text(line, bold, 11, TEXT, MARGIN + indent, baseline);
+            baseline -= BODY_LINE;
+        }
+        y -= height;
+    }
+
+    private void pair(String leftLabel, String leftValue, String rightLabel, String rightValue) throws IOException {
+        float gap = 24;
+        float columnWidth = (WIDTH - gap) / 2;
+        List<String> left = wrap(orUnavailable(leftValue), regular, 11, columnWidth);
+        List<String> right = wrap(orUnavailable(rightValue), regular, 11, columnWidth);
+        float height = 18 + Math.max(left.size(), right.size()) * BODY_LINE;
+        if (height > 150) {
+            value(leftLabel, leftValue);
+            value(rightLabel, rightValue);
+            return;
+        }
+        ensureRoom(height);
+        drawField(leftLabel, left, MARGIN);
+        drawField(rightLabel, right, MARGIN + columnWidth + gap);
+        y -= height;
+    }
+
+    private void drawField(String label, List<String> lines, float x) throws IOException {
+        text(label, bold, 9, GARNET, x, y - 8);
+        float baseline = y - 22;
+        for (String line : lines) {
+            text(line, regular, 11, TEXT, x, baseline);
+            baseline -= BODY_LINE;
         }
     }
 
-    private List<String> wrap(String value, PDType0Font font, float size) throws IOException {
+    private void value(String label, String value) throws IOException {
+        ensureRoom(30);
+        paragraph(label, bold, 9, GARNET);
+        paragraph(orUnavailable(value), regular, 11, TEXT);
+        y -= 4;
+    }
+
+    private void paragraph(String value, PDType0Font font, float size, Color color) throws IOException {
+        float leading = size + 4;
+        for (String line : wrap(value, font, size, WIDTH)) {
+            ensureRoom(leading);
+            text(line, font, size, color, MARGIN, y - size);
+            y -= leading;
+        }
+    }
+
+    private List<String> wrap(String value, PDType0Font font, float size, float width) throws IOException {
         List<String> lines = new ArrayList<>();
         for (String paragraph : value.split("\\R", -1)) {
             StringBuilder clean = new StringBuilder();
@@ -184,7 +314,7 @@ final class TripSheetPdf implements AutoCloseable {
             String line = "";
             for (String word : clean.toString().strip().split(" +")) {
                 String candidate = line.isEmpty() ? word : line + " " + word;
-                if (font.getStringWidth(candidate) * size / 1000 <= WIDTH) {
+                if (font.getStringWidth(candidate) * size / 1000 <= width) {
                     line = candidate;
                     continue;
                 }
@@ -194,7 +324,7 @@ final class TripSheetPdf implements AutoCloseable {
                     int cp = word.codePointAt(offset);
                     offset += Character.charCount(cp);
                     String next = line + new String(Character.toChars(cp));
-                    if (!line.isEmpty() && font.getStringWidth(next) * size / 1000 > WIDTH) {
+                    if (!line.isEmpty() && font.getStringWidth(next) * size / 1000 > width) {
                         lines.add(line);
                         line = new String(Character.toChars(cp));
                     } else {
@@ -208,7 +338,7 @@ final class TripSheetPdf implements AutoCloseable {
     }
 
     private void ensureRoom(float height) throws IOException {
-        if (y - height < 55) startPage();
+        if (y - height < BOTTOM) startPage();
     }
 
     private void fill(float x, float bottom, float width, float height, Color color) throws IOException {

@@ -16,7 +16,8 @@ public record TripContact(String name, String phone, String email) {
     public boolean hasValidPhone() { return phone.isBlank() || CALLBACK_PHONE.matcher(phone).matches(); }
 
     public TripContact withDefaultEmail(String accountEmail) {
-        return email.isBlank() ? new TripContact(name, phone, accountEmail) : this;
+        return email.isBlank() && UserList.isValidEmail(clean(accountEmail))
+                ? new TripContact(name, phone, accountEmail) : this;
     }
 
     public boolean hasValidEmail() { return email.isBlank() || UserList.isValidEmail(email); }
