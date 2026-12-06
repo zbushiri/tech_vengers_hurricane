@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.HashMap;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.Executors;
+
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 
@@ -55,9 +58,12 @@ public final class Pages {
     private static boolean loadingMiles;
     private static int distanceGeneration;
     private static String distanceOrigin;
+    private static Thread distanceWorker;
 
     static void resetDistances() {
         distanceGeneration++;
+        if (distanceWorker != null) distanceWorker.interrupt();
+        distanceWorker = null;
         distanceOrigin = null;
         miles = Map.of();
         loadingMiles = false;
@@ -91,6 +97,28 @@ public final class Pages {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    public static void goToVolunteerRequests() {
+        go("openrequests");
+    }
+
+    static void goToShelter(Shelter shelter, Address origin) {
+        String previous = current;
+        current = "shelters";
+        try {
+            App.showRouteMap(shelter, origin);
+        } catch (IOException e) {
+            current = previous;
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void configureRequestHelp(javafx.scene.control.Button button) {
+        boolean resident = user() != null && !isVolunteer();
+        button.setVisible(resident);
+        button.setManaged(resident);
+        button.setOnAction(event -> startRequest(button));
     }
 
     static void showProfileDialog(Node anchor, javafx.scene.Parent content, String title,
@@ -128,24 +156,8 @@ public final class Pages {
         App.setRoot("login");
     }
 
-    static void configureRequestHelp(javafx.scene.control.Button button) {
-        boolean resident = user() != null && !isVolunteer();
-        button.setVisible(resident);
-        button.setManaged(resident);
-        button.setOnAction(event -> startRequest(button));
-    }
-
     static void startRequest(Node anchor) {
         if (user() != null && !isVolunteer()) RequestFormController.showNewRequest(anchor);
-    }
-
-    static boolean saveRequestAction(ReliefRequest request, RequestAction action, Shelter shelter) {
-        try {
-            return app().saveRequestAction(request.getRequestId(), action, shelter);
-        } catch (IOException failure) {
-            new Alert(Alert.AlertType.ERROR, failure.getMessage()).showAndWait();
-            return false;
-        }
     }
 
     /**
@@ -166,12 +178,13 @@ public final class Pages {
      */
     static boolean isVolunteer() { return user() != null && user().getVolunteerProfile() != null; }
 
-    static String accommodationName(model.Accommodation accommodation) {
-        return switch (accommodation) {
-            case PET_FRIENDLY -> "Pets allowed";
-            case MEDICAL_SUPPORT -> "Medical support";
-            case WHEELCHAIR_ACCESSIBLE -> "Wheelchair accessible";
-        };
+    static boolean saveRequestAction(ReliefRequest request, RequestAction action, Shelter shelter) {
+        try {
+            return app().saveRequestAction(request.getRequestId(), action, shelter);
+        } catch (IOException failure) {
+            new Alert(Alert.AlertType.ERROR, failure.getMessage()).showAndWait();
+            return false;
+        }
     }
 
     /**
@@ -459,6 +472,14 @@ public final class Pages {
         };
     }
 
+    static String accommodationName(model.Accommodation accommodation) {
+        return switch (accommodation) {
+            case PET_FRIENDLY -> "Pets allowed";
+            case MEDICAL_SUPPORT -> "Medical support";
+            case WHEELCHAIR_ACCESSIBLE -> "Wheelchair accessible";
+        };
+    }
+
     /**
      * Driving miles from the user's address, once loaded.
      * @param shelter the shelter
@@ -524,36 +545,56 @@ public final class Pages {
         distanceCallbacks.add(done);
         loadingMiles = true;
         int generation = distanceGeneration;
-        Thread worker = new Thread(() -> {
+        distanceWorker = Thread.ofVirtual().start(() -> {
             Map<UUID, Double> results = new HashMap<>(cached);
-            for (Shelter shelter : destinations) {
-                try {
-                    Address end = Address.fromString(shelter.getAddress());
-                    if (end != null) {
-                        double meters = route.to(end).distanceMeters();
-                        results.put(shelter.getShelterId(), meters / ShelterList.METERS_PER_MILE);
-                        Map<UUID, Double> snapshot = Map.copyOf(results);
-                        Platform.runLater(() -> {
-                            if (generation != distanceGeneration) return;
-                            miles = snapshot;
-                            List.copyOf(distanceCallbacks).forEach(Runnable::run);
-                        });
-                    }
-                } catch (IOException | RuntimeException e) {
-                    // Leave this shelter without a distance.
+            var workers = Executors.newFixedThreadPool(Math.min(3, destinations.size()),
+                    Thread.ofVirtual().factory());
+            try {
+                var completed = new ExecutorCompletionService<ShelterDistance>(workers);
+                for (Shelter shelter : destinations) {
+                    completed.submit(() -> calculateDistance(shelter, route));
                 }
+                for (int index = 0; index < destinations.size(); index++) {
+                    ShelterDistance distance = completed.take().get();
+                    if (distance == null) continue;
+                    results.put(distance.shelterId(), distance.miles());
+                    Map<UUID, Double> snapshot = Map.copyOf(results);
+                    Platform.runLater(() -> {
+                        if (generation != distanceGeneration) return;
+                        miles = snapshot;
+                        List.copyOf(distanceCallbacks).forEach(Runnable::run);
+                    });
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (java.util.concurrent.ExecutionException failure) {
+                // Keep the distances that completed before the lookup failed.
+            } finally {
+                workers.shutdownNow();
             }
             Platform.runLater(() -> {
                 if (generation != distanceGeneration) return;
                 miles = Map.copyOf(results);
                 loadingMiles = false;
+                distanceWorker = null;
                 List<Runnable> callbacks = List.copyOf(distanceCallbacks);
                 distanceCallbacks.clear();
                 callbacks.forEach(Runnable::run);
             });
         });
-        worker.setDaemon(true);
-        worker.start();
+    }
+
+    private record ShelterDistance(UUID shelterId, double miles) { }
+
+    private static ShelterDistance calculateDistance(Shelter shelter, DistanceRoute route) {
+        Address destination = Address.fromString(shelter.getAddress());
+        if (destination == null) return null;
+        try {
+            double meters = route.to(destination).distanceMeters();
+            return new ShelterDistance(shelter.getShelterId(), meters / ShelterList.METERS_PER_MILE);
+        } catch (IOException | RuntimeException unavailable) {
+            return null;
+        }
     }
 
     /**

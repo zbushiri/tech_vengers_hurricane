@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import java.net.URL?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="rh-root" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.ShelterMapPageController">
+    <stylesheets>
+        <URL value="@theme.css" />
+        <URL value="@rolehome.css" />
+    </stylesheets>
+    <left><fx:include source="sidebar.fxml" /></left>
+    <center>
+        <BorderPane>
+            <top>
+                <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="rh-header">
+                    <Label text="Find shelters" styleClass="rh-title" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <HBox fx:id="locationAction" alignment="CENTER_RIGHT" />
+                    <Button fx:id="requestHelpButton" text="Request help" visible="false" managed="false"
+                            styleClass="rh-btn-primary" />
+                    <fx:include source="profilecard.fxml" />
+                </HBox>
+            </top>
+            <center><fx:include fx:id="map" source="map_view.fxml" /></center>
+        </BorderPane>
+    </center>
+</BorderPane>

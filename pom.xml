@@ -99,7 +99,7 @@
 <configuration>
 <mainClass>techvengers_hurricane/techvengers_hurricane.App</mainClass>
 <options>
-<option>--enable-native-access=javafx.graphics</option>
+<option>--enable-native-access=javafx.graphics,javafx.web</option>
 </options>
 </configuration>
 </plugin>

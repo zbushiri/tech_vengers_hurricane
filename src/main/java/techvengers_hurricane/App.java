@@ -3,6 +3,8 @@ package techvengers_hurricane;
 import java.io.IOException;
 
 import controllers.MapController;
+import controllers.MapController.PreviewLayout;
+import controllers.ShelterMapPageController;
 import location.Address;
 import model.Shelter;
 import model.ReliefRequest;
@@ -56,6 +58,7 @@ public class App extends Application {
         stage.setMinHeight(640);
         stage.setScene(scene);
         stage.show();
+        javafx.application.Platform.runLater(MapController::prepareMapViewer);
     }
 
     /**
@@ -72,31 +75,58 @@ public class App extends Application {
      * @throws IOException if the map screen cannot load
      */
     public static void showShelterMap(String backScene) throws IOException {
-        FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
-        Parent root = loader.load();
-        MapController controller = loader.getController();
-        controller.setBackScene(backScene);
-        controller.setRouteStart(getRouteStart());
-        scene.setRoot(root);
-
-        controller.showShelters(getReliefApp().getShelters());
+        openShelterMap(backScene, getRouteStart());
     }
-    
+
     /**
-     * Switches to the map screen and draws the driving route to one shelter.
+     * Opens the shelter map with one shelter selected.
      * @param shelter the destination shelter
-     * @throws IOException if map_view.fxml cannot be loaded
+     * @throws IOException if the map screen cannot load
      */
     public static void showRouteMap(Shelter shelter) throws IOException {
+        showRouteMap(shelter, getRouteStart());
+    }
+
+    public static void showRouteMap(Shelter shelter, Address origin) throws IOException {
+        openShelterMap("shelterdetails", origin).selectShelter(shelter);
+    }
+
+    private static MapController openShelterMap(String backScene, Address origin) throws IOException {
+        boolean signedIn = getReliefApp().getCurrentUser() != null;
+        FXMLLoader loader = new FXMLLoader(App.class.getResource(signedIn ? "sheltermap.fxml" : "map_view.fxml"));
+        Parent root = loader.load();
+        MapController controller = signedIn
+                ? ((ShelterMapPageController) loader.getController()).map()
+                : loader.getController();
+        controller.setBackScene(backScene);
+        controller.setRouteStart(origin);
+        scene.setRoot(root);
+        controller.showShelters(getReliefApp().getShelters());
+        return controller;
+    }
+
+    public static Parent createShelterRoutePreview(Shelter shelter, Address origin) throws IOException {
+        return createRoutePreview(origin, Address.fromString(shelter.getAddress()), PreviewLayout.SUMMARY);
+    }
+
+    public static Parent createRequestRoutePreview(ReliefRequest request) throws IOException {
+        return createRoutePreview(getRouteStart(), Address.fromString(request.getLocation()), PreviewLayout.SUMMARY);
+    }
+
+    public static Parent createAssignmentRoutePreview(ReliefRequest request) throws IOException {
+        return createRoutePreview(getRouteStart(), Address.fromString(request.getLocation()), PreviewLayout.ESTIMATES_BELOW);
+    }
+
+    public static Parent createOpenRequestRoutePreview(ReliefRequest request) throws IOException {
+        return createRoutePreview(getRouteStart(), Address.fromString(request.getLocation()), PreviewLayout.ESTIMATES_RIGHT);
+    }
+
+    private static Parent createRoutePreview(Address origin, Address destination, PreviewLayout layout) throws IOException {
         FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
         Parent root = loader.load();
         MapController controller = loader.getController();
-        scene.setRoot(root);
-
-        Address start = getRouteStart();
-        controller.setRouteStart(start);
-        controller.showShelters(getReliefApp().getShelters());
-        controller.selectShelter(shelter);
+        controller.showRoutePreview(origin, destination, layout);
+        return root;
     }
 
     /**
@@ -123,16 +153,17 @@ public class App extends Application {
         FXMLLoader loader = new FXMLLoader(App.class.getResource("map_view.fxml"));
         Parent root = loader.load();
         MapController controller = loader.getController();
-        controller.setBackScene("openrequests");
+        controller.setBackAction(controllers.Pages::goToVolunteerRequests);
         scene.setRoot(root);
 
         controller.showRouteOnMap(getRouteStart(), Address.fromString(request.getLocation()));
     }
 
-    private static Address getRouteStart() {
+    public static Address getRouteStart() {
         User user = getReliefApp().getCurrentUser();
         Address start = user == null ? null : Address.fromString(user.getDepartureAddress());
-        return start == null ? Address.fromString(HurricaneReliefApp.DEFAULT_DEPARTURE_ADDRESS) : start;
+        return start != null && start.hasPostalFormat()
+                ? start : Address.fromString(HurricaneReliefApp.DEFAULT_DEPARTURE_ADDRESS);
     }
 
     /**

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.SplitPane?>
@@ -15,54 +15,90 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.shape.Rectangle?>
-<?import javafx.scene.web.WebView?>
+<?import javafx.scene.shape.SVGPath?>
 
 <!-- Shelter map and route screen. -->
-<BorderPane prefHeight="760.0" prefWidth="1200.0" styleClass="rh-root" stylesheets="@map_view.css"
+<BorderPane fx:id="mapRoot" prefHeight="760.0" prefWidth="1200.0" styleClass="rh-root" stylesheets="@map_view.css"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="controllers.MapController">
     <top>
         <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="map-bar, map-toolbar">
             <Button fx:id="backButton" text="&#x2190; Back" onAction="#goBack" styleClass="rh-btn-secondary"/>
             <VBox HBox.hgrow="ALWAYS" minWidth="0.0">
-                <Label text="Gamecock Relief Map" styleClass="map-title"/>
+                <Label fx:id="mapTitle" text="Gamecock Relief Map" styleClass="map-title"/>
                 <Label fx:id="statusLabel" text="University of South Carolina" styleClass="rh-muted"/>
                 <Label fx:id="locateStatus" wrapText="true" visible="false" managed="false" styleClass="rh-muted"/>
             </VBox>
             <Button fx:id="locateButton" text="Locate me" onAction="#locateDevice" styleClass="rh-btn-secondary"/>
-            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="map-travel-control">
-                <Label text="Travel by" styleClass="map-travel-label"/>
-                <ComboBox fx:id="travelModeCombo" onAction="#changeTravelMode" prefWidth="110"
-                          accessibleText="Travel by"/>
+            <HBox fx:id="toolbarTravel" alignment="CENTER_LEFT" spacing="8" styleClass="map-travel-control">
+                <Label text="Travel mode" styleClass="map-travel-label"/>
+                <MenuButton fx:id="toolbarMode" styleClass="map-mode-picker" />
             </HBox>
         </HBox>
     </top>
     <center>
-        <SplitPane dividerPositions="0.72">
-            <WebView fx:id="webView"/>
-            <StackPane minWidth="270" styleClass="map-side">
-                <VBox fx:id="shelterBrowse" spacing="12" visible="false" managed="false">
-                    <Label text="Nearby shelters" styleClass="map-panel-heading"/>
-                    <Label text="Select a shelter to view its details." wrapText="true" styleClass="map-shelter-caption"/>
-                    <VBox styleClass="map-filter-shell">
+        <SplitPane fx:id="mapSplit" dividerPositions="0.66">
+            <StackPane fx:id="mapFrame" minWidth="0">
+                <Label fx:id="shelterMapPlaceholder" visible="false" managed="false" mouseTransparent="true"
+                       StackPane.alignment="TOP_CENTER" styleClass="map-placeholder">
+                    <StackPane.margin><Insets top="15" /></StackPane.margin>
+                </Label>
+                <StackPane fx:id="shelterDrawer" visible="false" managed="false" minWidth="0" minHeight="0"
+                           maxWidth="386" StackPane.alignment="BOTTOM_RIGHT" styleClass="map-shelter-drawer, map-panel">
+                    <StackPane.margin><Insets bottom="28" left="16" right="16" /></StackPane.margin>
+                </StackPane>
+            </StackPane>
+            <StackPane fx:id="shelterSide" minWidth="280" styleClass="map-side, map-panel">
+                <VBox fx:id="shelterBrowse" spacing="10" visible="false" managed="false">
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="map-results-header">
+                        <VBox spacing="2" minWidth="0">
+                            <HBox alignment="CENTER_LEFT" spacing="5">
+                                <Label text="Nearby shelters" wrapText="true" styleClass="map-panel-heading" />
+                                <Button fx:id="shelterViewToggle" onAction="#toggleShelterView" styleClass="map-drawer-toggle">
+                                    <graphic>
+                                        <SVGPath fx:id="shelterViewArrow" content="M 0 5 L 4 1 L 8 5" styleClass="map-drawer-arrow"/>
+                                    </graphic>
+                                </Button>
+                            </HBox>
+                            <Label fx:id="shelterCount" styleClass="map-result-count" />
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS" />
                         <StackPane alignment="CENTER_RIGHT">
-                            <Button fx:id="shelterFilterButton" onAction="#toggleShelterFilter" maxWidth="Infinity"
-                                    styleClass="map-filter"/>
+                            <Button fx:id="shelterFilterButton" onAction="#toggleShelterFilter" styleClass="map-filter" />
                             <Region fx:id="shelterFilterChevron" mouseTransparent="true" styleClass="map-filter-chevron">
-                                <StackPane.margin><Insets right="15"/></StackPane.margin>
+                                <StackPane.margin><Insets right="10" /></StackPane.margin>
                             </Region>
                         </StackPane>
-                        <ScrollPane fx:id="shelterFilterMenu" visible="false" managed="false" fitToWidth="true"
-                                    hbarPolicy="NEVER" prefViewportHeight="200" maxHeight="211" styleClass="map-filter-menu">
-                            <VBox fx:id="shelterFilterOptions" spacing="2"/>
-                        </ScrollPane>
-                    </VBox>
+                    </HBox>
+                    <GridPane fx:id="shelterFilterMenu" visible="false" managed="false" styleClass="map-filter-menu">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="40" />
+                            <ColumnConstraints percentWidth="60" />
+                        </columnConstraints>
+                        <VBox fx:id="availabilityOptions" minWidth="0" spacing="2" styleClass="map-filter-column">
+                            <Label text="Availability" styleClass="map-filter-group" />
+                        </VBox>
+                        <VBox fx:id="accommodationOptions" minWidth="0" spacing="2" GridPane.columnIndex="1"
+                              styleClass="map-filter-column, map-filter-accommodations">
+                            <Label text="Accommodations" styleClass="map-filter-group" />
+                        </VBox>
+                    </GridPane>
+                    <Label fx:id="shelterMapNotice" visible="false" managed="false" wrapText="true" styleClass="map-results-notice" />
                     <ListView fx:id="shelterList" VBox.vgrow="ALWAYS" accessibleText="Nearby shelters"/>
                 </VBox>
                 <VBox fx:id="shelterDetails" spacing="12">
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label fx:id="detailHeading" text="Route details" styleClass="map-panel-heading"/>
+                    <HBox alignment="CENTER_LEFT" spacing="6">
+                        <Label fx:id="detailHeading" text="Route details" styleClass="map-panel-heading, map-detail-heading"/>
+                        <Button fx:id="shelterDetailsToggle" visible="false" managed="false"
+                                onAction="#toggleShelterDetails" styleClass="map-drawer-toggle">
+                            <graphic>
+                                <SVGPath fx:id="shelterDetailsArrow" content="M 0 5 L 4 1 L 8 5" styleClass="map-drawer-arrow"/>
+                            </graphic>
+                        </Button>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <MenuButton fx:id="detailMode" styleClass="map-mode-picker" visible="false" managed="false">
+                            <HBox.margin><Insets right="4.0" /></HBox.margin>
+                        </MenuButton>
                         <Button fx:id="closeShelterButton" visible="false" managed="false" onAction="#closeShelter"
                                 accessibleText="Back to nearby shelters" styleClass="map-close">
                             <graphic>
