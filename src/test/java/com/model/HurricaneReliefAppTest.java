@@ -650,15 +650,15 @@ public class HurricaneReliefAppTest {
 
     @Test public void registrationRejectsInvalidPhoneAndAllowsValidOrBlankPhone() {
         assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_PHONE,
-                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "phoneaudit",
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "phoneaudit", "birthDate", "1990-06-15",
                         "password", "Strong!Example123", "email", "phoneaudit@example.com", "phoneNumber", "abc")));
         assertNull(UserList.getInstance().getUser("phoneaudit"));
         assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
-                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "phoneaudit",
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "phoneaudit", "birthDate", "1990-06-15",
                         "password", "Strong!Example123", "email", "phoneaudit@example.com",
                         "phoneNumber", "+1 (803) 555-0145")));
         assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
-                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "nophoneaudit",
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "nophoneaudit", "birthDate", "1990-06-15",
                         "password", "Strong!Example123", "email", "nophoneaudit@example.com", "phoneNumber", "")));
     }
 
@@ -666,11 +666,42 @@ public class HurricaneReliefAppTest {
         assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_PASSWORD,
                 app.registerAccount(AccountRole.RESIDENT, accountDetails("newaccount", "weak")));
         assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
-                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "newaccount",
+                app.registerAccount(AccountRole.RESIDENT, Map.of("username", "newaccount", "birthDate", "1990-06-15",
                         "password", "Strong!Example123", "email", "newaccount@example.com")));
         User account = UserList.getInstance().getUser("newaccount");
         assertNotEquals("Strong!Example123", account.getPasswordHash());
         assertTrue(app.login("newaccount", "Strong!Example123"));
+    }
+
+    @Test public void birthDatesAreRequiredAndSavedWithFamilyProfiles() {
+        String password = "Strong!Example123";
+        assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_BIRTH_DATE,
+                app.registerAccount(AccountRole.VOLUNTEER, Map.of("username", "familyaudit",
+                        "password", password, "email", "familyaudit@example.com")));
+        assertEquals(HurricaneReliefApp.RegistrationResult.INVALID_BIRTH_DATE,
+                app.registerAccount(AccountRole.VOLUNTEER, Map.of("username", "familyaudit",
+                        "password", password, "email", "familyaudit@example.com", "birthDate", "2001-02-29")));
+        assertEquals(HurricaneReliefApp.RegistrationResult.CREATED,
+                app.registerAccount(AccountRole.VOLUNTEER, Map.of("username", "familyaudit",
+                        "password", password, "email", "familyaudit@example.com", "birthDate", "1990-06-15")));
+        assertTrue(app.login("familyaudit", password));
+        var accountBirthDate = java.time.LocalDate.of(1990, 6, 15);
+        var birthday = java.time.LocalDate.now().minusYears(7).plusDays(1);
+        var familyMember = new model.Person("Jamie", "Example", 0, new java.util.ArrayList<>(List.of("Bring medication")));
+        familyMember.setBirthDate(birthday);
+        assertEquals(HurricaneReliefApp.ProfileUpdateResult.SAVED,
+                app.updateProfile("familyaudit@example.com", "", "", accountBirthDate, List.of(familyMember)));
+
+        var reopened = new HurricaneReliefApp();
+        reopened.initialize();
+        assertTrue(reopened.login("familyaudit", password));
+        User saved = reopened.getCurrentUser();
+        assertEquals(accountBirthDate, saved.getBirthDate());
+        assertEquals(1, saved.getAssociatedPeople().size());
+        var savedMember = saved.getAssociatedPeople().getFirst();
+        assertEquals(birthday, savedMember.getBirthDate());
+        assertEquals(6, savedMember.getAge());
+        assertEquals(List.of("Bring medication"), savedMember.getSpecialNeeds());
     }
 
     @Test public void publicStatusUpdateUsesWorkflowTransitions() {

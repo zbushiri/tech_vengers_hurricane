@@ -108,6 +108,7 @@ public class UI {
         details.put("password", password);
         details.put("firstName", prompt("First name: "));
         details.put("lastName", prompt("Last name: "));
+        details.put("birthDate", prompt("Date of birth (YYYY-MM-DD): "));
         details.put("phoneNumber", prompt("Phone number: "));
         details.put("email", prompt("Email: "));
         details.put("address", prompt("Address: "));
@@ -126,6 +127,7 @@ public class UI {
             case INVALID_PHONE -> System.out.println("Enter a US phone number with an area code, or leave it blank.");
             case INVALID_ADDRESS -> System.out.println("Enter an address as Street, City, State ZIP.");
             case INVALID_PASSWORD -> System.out.println(PasswordRules.MESSAGE);
+            case INVALID_BIRTH_DATE -> System.out.println("Enter a valid date of birth in YYYY-MM-DD format.");
             case USERNAME_TAKEN -> System.out.println("That username is already in use.");
             case EMAIL_TAKEN -> System.out.println("That email is already in use.");
             case SAVE_FAILED -> printSaveFailure();

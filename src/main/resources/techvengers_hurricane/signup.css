@@ -1,1 +1,8 @@
-@import "theme.css";
+.signup-role-note { -fx-background-color: #f4e6e8; -fx-background-radius: 8; -fx-padding: 9 11; }
+.signup-hint { -fx-text-fill: #5f5c5a; -fx-font-size: 12px; }
+.signup-actions { -fx-padding: 2 2 0; }
+.signup-volunteer-heading {
+    -fx-background-color: #f4e6e8;
+    -fx-background-radius: 0 7 7 0;
+    -fx-padding: 7 10;
+}

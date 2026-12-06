@@ -1,8 +1,10 @@
 package model;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -171,12 +173,37 @@ public class HurricaneReliefApp {
      * The result of updating the signed-in account.
      */
     public enum ProfileUpdateResult {
-        SAVED, INVALID_EMAIL, INVALID_PHONE, INVALID_ADDRESS, EMAIL_TAKEN, SAVE_FAILED
+        SAVED, INVALID_EMAIL, INVALID_PHONE, INVALID_ADDRESS, INVALID_BIRTH_DATE, INVALID_FAMILY, EMAIL_TAKEN, SAVE_FAILED
     }
 
-    public ProfileUpdateResult updateProfile(String email, String phone, String address) {
+    /** Volunteer-controlled fields saved with the rest of the account profile. */
+    public record VolunteerDetails(List<String> skills, List<String> equipment, boolean transportationAccess) {}
+
+    public synchronized ProfileUpdateResult updateProfile(String email, String phone, String address) {
+        User user = currentUser;
+        return user == null ? ProfileUpdateResult.SAVE_FAILED
+                : updateProfile(email, phone, address, user.getBirthDate(), user.getAssociatedPeople());
+    }
+
+    public ProfileUpdateResult updateProfile(String email, String phone, String address,
+            LocalDate birthDate, List<Person> family) {
+        return updateProfile(email, phone, address, birthDate, family, null);
+    }
+
+    public synchronized ProfileUpdateResult updateProfile(String email, String phone, String address,
+            LocalDate birthDate, List<Person> family, VolunteerDetails volunteerDetails) {
         User user = currentUser;
         if (user == null) return ProfileUpdateResult.SAVE_FAILED;
+        if ((birthDate != null || user.getBirthDate() != null) && !Person.isValidBirthDate(birthDate)) {
+            return ProfileUpdateResult.INVALID_BIRTH_DATE;
+        }
+        ArrayList<Person> previousFamily = user.getAssociatedPeople();
+        if (family == null || (family != previousFamily && family.stream().anyMatch(person -> person == null
+                || person.getFirstName() == null || person.getFirstName().isBlank()
+                || person.getLastName() == null || person.getLastName().isBlank()
+                || (!Person.isValidBirthDate(person.getBirthDate()) && !previousFamily.contains(person))))) {
+            return ProfileUpdateResult.INVALID_FAMILY;
+        }
         TripContact contact = new TripContact("", phone, email);
         email = contact.email();
         phone = contact.phone();
@@ -199,17 +226,44 @@ public class HurricaneReliefApp {
         user.setEmail(email);
         user.setPhoneNumber(phone);
         user.setAddress(address);
+        LocalDate previousBirthDate = user.getBirthDate();
+        user.setBirthDate(birthDate);
+        user.setAssociatedPeople(new ArrayList<>(family));
+
+        VolunteerProfile volunteer = volunteerDetails == null ? null : user.getVolunteerProfile();
+        VolunteerDetails previousVolunteerDetails = null;
+        if (volunteer != null) {
+            previousVolunteerDetails = new VolunteerDetails(
+                    volunteer.getSkills(), volunteer.getEquipment(), volunteer.hasTransportationAccess());
+            volunteer.setSkills(cleanVolunteerItems(volunteerDetails.skills()));
+            volunteer.setEquipment(cleanVolunteerItems(volunteerDetails.equipment()));
+            volunteer.setTransportationAccess(volunteerDetails.transportationAccess());
+        }
+
         if (userList.save()) return ProfileUpdateResult.SAVED;
         user.setEmail(previousEmail);
         user.setPhoneNumber(previousPhone);
         user.setAddress(previousAddress);
+        user.setBirthDate(previousBirthDate);
+        user.setAssociatedPeople(previousFamily);
+        if (previousVolunteerDetails != null) {
+            volunteer.setSkills(previousVolunteerDetails.skills());
+            volunteer.setEquipment(previousVolunteerDetails.equipment());
+            volunteer.setTransportationAccess(previousVolunteerDetails.transportationAccess());
+        }
         return ProfileUpdateResult.SAVE_FAILED;
+    }
+
+    private static List<String> cleanVolunteerItems(List<String> items) {
+        if (items == null) return new ArrayList<>();
+        return new ArrayList<>(items.stream().filter(Objects::nonNull)
+                .map(String::strip).filter(item -> !item.isEmpty()).toList());
     }
 
     /** Results of registering a new account. */
     public enum RegistrationResult {
         CREATED, INVALID_DETAILS, INVALID_EMAIL, INVALID_PASSWORD, INVALID_ADDRESS, INVALID_PHONE,
-        USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
+        INVALID_BIRTH_DATE, USERNAME_TAKEN, EMAIL_TAKEN, SAVE_FAILED
     }
 
     /**
@@ -231,6 +285,9 @@ public class HurricaneReliefApp {
         String email = user.getEmail();
         if (!UserList.isValidEmail(email)) return RegistrationResult.INVALID_EMAIL;
         if (!new TripContact("", user.getPhoneNumber(), "").hasValidPhone()) return RegistrationResult.INVALID_PHONE;
+        LocalDate birthDate = Person.parseBirthDate(java.util.Objects.toString(details.get("birthDate"), ""));
+        if (birthDate == null) return RegistrationResult.INVALID_BIRTH_DATE;
+        user.setBirthDate(birthDate);
         if (userList.getUser(user.getUsername()) != null || userList.getUserByEmail(user.getUsername()) != null) {
             return RegistrationResult.USERNAME_TAKEN;
         }
@@ -803,6 +860,9 @@ public class HurricaneReliefApp {
      * @param text the address text
      * @return true if the text is a valid address
      */
-    private static boolean validAddress(String text) { return location.Address.fromString(text) != null; }
+    private static boolean validAddress(String text) {
+        var address = location.Address.fromString(text);
+        return address != null && address.hasPostalFormat();
+    }
 
 }

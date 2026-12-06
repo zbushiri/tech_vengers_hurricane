@@ -438,22 +438,6 @@
     -fx-text-fill: #bdbdbd;
     -fx-font-size: 12px;
 }
-.auth-card {
-    -fx-background-color: white;
-    -fx-background-radius: 16;
-    -fx-padding: 34;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 40, 0.1, 0, 14);
-}
-.auth-card-title {
-    -fx-font-family: "Manrope";
-    -fx-font-weight: bold;
-    -fx-font-size: 26px;
-    -fx-text-fill: #1f1f1f;
-}
-.auth-card-sub {
-    -fx-text-fill: #5f5c5a;
-    -fx-font-size: 13.5px;
-}
 .auth-footnote {
     -fx-text-fill: #5f5c5a;
     -fx-font-size: 12.5px;

@@ -1,10 +1,21 @@
 package controllers;
 
 import java.io.IOException;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.input.InputEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import techvengers_hurricane.App;
 
 /**
@@ -12,12 +23,24 @@ import techvengers_hurricane.App;
  * @author Team Tech-vengers
  */
 public class LoginController {
-    @FXML private javafx.scene.layout.HBox stormAlert;
-    @FXML private javafx.scene.control.Label stormName;
+    @FXML private HBox stormAlert;
+    @FXML private Label stormName;
+    @FXML private ScrollPane authScroll;
+    @FXML private HBox authLayout;
+    @FXML private VBox signInCard;
+
+    private boolean switchingCard;
 
     @FXML
     private void initialize() {
         Pages.showStormAlert(stormAlert, stormName);
+        errorLabel.visibleProperty().bind(errorLabel.textProperty().isNotEmpty());
+        errorLabel.managedProperty().bind(errorLabel.visibleProperty());
+        authScroll.addEventFilter(InputEvent.ANY, event -> {
+            if (switchingCard) {
+                event.consume();
+            }
+        });
     }
 
     /**
@@ -65,12 +88,52 @@ public class LoginController {
     }
 
     /**
-     * Opens the sign up screen so a new user can create an account.
+     * Replaces the sign-in card with the registration form.
      * @throws IOException if the signup FXML resource cannot be loaded
      */
     @FXML
     private void openSignUp() throws IOException {
-        App.setRoot("signup");
+        if (switchingCard) return;
+
+        var loader = new FXMLLoader(App.class.getResource("signup.fxml"));
+        Parent signupCard = loader.load();
+        SignupController signup = loader.getController();
+        signup.setBackAction(() -> transitionToCard(signupCard, signInCard, false));
+
+        passwordField.clear();
+        errorLabel.setText("");
+        transitionToCard(signInCard, signupCard, true);
     }
 
+    private void transitionToCard(Parent current, Parent replacement, boolean showSignup) {
+        if (switchingCard) return;
+
+        switchingCard = true;
+
+        // Hide the layout change while keeping the skyline and header visible.
+        var transition = new Timeline(
+                new KeyFrame(Duration.millis(240), event -> {
+                    if (showSignup) {
+                        authLayout.getStyleClass().add("signup-open");
+                    } else {
+                        authLayout.getStyleClass().remove("signup-open");
+                    }
+                    authScroll.setFitToHeight(!showSignup);
+                    authLayout.getChildren().set(authLayout.getChildren().indexOf(current), replacement);
+                    authScroll.setVvalue(authScroll.getVmin());
+                }, new KeyValue(authScroll.vvalueProperty(), authScroll.getVmin(), Interpolator.EASE_BOTH),
+                   new KeyValue(authLayout.opacityProperty(), 0, Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(460),
+                        new KeyValue(authLayout.opacityProperty(), 1, Interpolator.EASE_BOTH))
+        );
+        transition.setOnFinished(event -> {
+            switchingCard = false;
+            if (showSignup) {
+                replacement.requestFocus();
+            } else {
+                usernameField.requestFocus();
+            }
+        });
+        transition.play();
+    }
 }

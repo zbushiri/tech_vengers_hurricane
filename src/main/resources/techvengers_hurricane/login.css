@@ -1,4 +1,6 @@
 @import "theme.css";
+@import "pages.css";
+@import "formcontrols.css";
 
 /*
  * Sign-in screen background: the USC skyline photo, faded over the dark
@@ -21,3 +23,40 @@
     -fx-background-color: transparent;
     -fx-background: transparent;
 }
+
+.login-layout {
+    -fx-padding: 36 56;
+    -fx-spacing: 72;
+}
+.login-layout .auth-intro { -fx-max-width: 520; }
+.login-layout.signup-open {
+    -fx-alignment: top-center;
+    -fx-padding: 36 36;
+    -fx-spacing: 30;
+}
+.signup-open .auth-intro {
+    -fx-pref-width: 270;
+    -fx-max-width: 300;
+}
+.signup-open .auth-headline { -fx-font-size: 36px; }
+
+.auth-form-card {
+    -fx-background-color: #faf7f7;
+    -fx-background-radius: 18;
+    -fx-border-color: #e7d7da;
+    -fx-border-radius: 18;
+}
+.auth-form-hero {
+    -fx-padding: 15 20;
+    -fx-background-color: linear-gradient(to right, #570008, #73000a);
+    -fx-background-radius: 17 17 0 0;
+}
+.auth-form-body { -fx-padding: 14; }
+.auth-form-section {
+    -fx-background-color: white;
+    -fx-background-radius: 13;
+    -fx-border-color: #e7d7da;
+    -fx-border-radius: 13;
+    -fx-padding: 14 16;
+}
+.auth-form .hyperlink { -fx-text-fill: #73000a; -fx-font-weight: bold; }

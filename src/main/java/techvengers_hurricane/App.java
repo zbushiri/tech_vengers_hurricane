@@ -43,14 +43,14 @@ public class App extends Application {
     }
 
     /**
-     * Loads the welcome screen and displays the application window.
+     * Loads the sign-in screen and displays the application window.
      * @param stage JavaFX window to display
      * @throws IOException if the home FXML resource cannot be loaded
      */
     @Override
     @SuppressWarnings("exports")
     public void start(Stage stage) throws IOException {
-        scene = new Scene(loadFXML("home"), 1200, 760);
+        scene = new Scene(loadFXML("login"), 1200, 760);
         stage.setTitle("Gamecock Relief Network");
         stage.setMinWidth(960);
         stage.setMinHeight(640);

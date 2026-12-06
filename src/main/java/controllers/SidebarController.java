@@ -67,7 +67,7 @@ public class SidebarController {
         Pages.selectedRequest = null;
         Pages.selectedShelter = null;
         try {
-            App.setRoot("home");
+            App.setRoot("login");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
