@@ -92,6 +92,41 @@ public final class Pages {
         }
     }
 
+    static void showProfileDialog(Node anchor, javafx.scene.Parent content, String title,
+            double maxWidth, double maxHeight) {
+        var owner = anchor.getScene().getWindow();
+        var scene = new javafx.scene.Scene(content, javafx.scene.paint.Color.TRANSPARENT);
+        var dialog = new javafx.stage.Stage(javafx.stage.StageStyle.TRANSPARENT);
+        dialog.initOwner(owner);
+        dialog.initModality(javafx.stage.Modality.WINDOW_MODAL);
+        dialog.setTitle(title);
+        dialog.setScene(scene);
+        double width = Math.min(maxWidth, owner.getWidth() - 24);
+        double height = Math.min(maxHeight, owner.getHeight() - 24);
+        dialog.setWidth(width);
+        dialog.setHeight(height);
+        dialog.setX(owner.getX() + (owner.getWidth() - width) / 2);
+        dialog.setY(owner.getY() + (owner.getHeight() - height) / 2);
+        scene.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                event.consume();
+                dialog.close();
+            }
+        });
+        dialog.showAndWait();
+        anchor.requestFocus();
+    }
+
+    static void logout() throws IOException {
+        app().logout();
+        resetDistances();
+        current = "rolehome";
+        selectedRequest = null;
+        selectedShelter = null;
+        editing = false;
+        App.setRoot("login");
+    }
+
     /**
      * Returns the shared application facade.
      * @return the facade

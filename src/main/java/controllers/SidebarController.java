@@ -3,7 +3,6 @@ package controllers;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
-import techvengers_hurricane.App;
 
 /**
  * Builds the shared sidebar with the links for the logged-in user's role.
@@ -33,11 +32,11 @@ public class SidebarController {
             link("My requests", "myrequests", "requestform", "requestsubmitted", "requestdetails");
             link("Find shelters", "shelters", "shelterdetails");
         }
-        Button logout = new Button("Log Out");
-        logout.setMaxWidth(Double.MAX_VALUE);
-        logout.getStyleClass().add("rh-nav");
-        logout.setOnAction(e -> logout());
-        navBox.getChildren().add(logout);
+    }
+
+    @FXML
+    private void logout() throws java.io.IOException {
+        Pages.logout();
     }
 
     /**
@@ -55,21 +54,5 @@ public class SidebarController {
         if (active) button.getStyleClass().add("rh-nav-active");
         button.setOnAction(e -> Pages.go(page));
         navBox.getChildren().add(button);
-    }
-
-    /**
-     * Logs out and returns to the welcome screen.
-     */
-    private void logout() {
-        Pages.app().logout();
-        Pages.resetDistances();
-        Pages.current = "rolehome";
-        Pages.selectedRequest = null;
-        Pages.selectedShelter = null;
-        try {
-            App.setRoot("login");
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
     }
 }

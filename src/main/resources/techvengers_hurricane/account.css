@@ -1,3 +1,101 @@
 @import "theme.css";
 @import "rolehome.css";
 @import "pages.css";
+@import "formcontrols.css";
+
+.account-modal-shell { -fx-background-color: transparent; -fx-padding: 16; -fx-font-size: 13px; }
+.account-modal {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #dedede;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 15, 0.1, 0, 3);
+}
+.account-modal-header {
+    -fx-padding: 12 18 12 24;
+    -fx-border-color: transparent transparent #dedede transparent;
+}
+.account-modal-body { -fx-padding: 14 24 20; }
+.account-modal-scroll, .account-modal-scroll > .viewport { -fx-background-color: transparent; }
+.account-modal-footer {
+    -fx-padding: 12 24;
+    -fx-border-color: #dedede transparent transparent transparent;
+}
+.account-modal-close {
+    -fx-min-width: 26;
+    -fx-min-height: 26;
+    -fx-pref-width: 26;
+    -fx-pref-height: 26;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-background-color: #f6f6f6;
+    -fx-background-radius: 13;
+    -fx-background-insets: 0;
+    -fx-cursor: hand;
+}
+.account-modal-close:hover, .account-modal-close:focused {
+    -fx-background-color: #f4e6e8;
+}
+.account-modal-close-stroke { -fx-fill: #353535; }
+.account-modal-close:hover .account-modal-close-stroke, .account-modal-close:focused .account-modal-close-stroke {
+    -fx-fill: #73000a;
+}
+
+.volunteer-verification-note {
+    -fx-background-color: #f4e6e8;
+    -fx-background-radius: 9;
+    -fx-padding: 12;
+}
+.volunteer-verification-cross {
+    -fx-fill: transparent;
+    -fx-stroke: #353535;
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-cap: round;
+}
+.account-modal-close:hover .volunteer-verification-cross,
+.account-modal-close:focused .volunteer-verification-cross { -fx-stroke: #73000a; }
+
+.profile-editor .account-modal {
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-color: #e7d7da;
+}
+.profile-editor .account-modal-header {
+    -fx-padding: 15 20;
+    -fx-background-color: linear-gradient(to right, #570008, #73000a);
+    -fx-background-radius: 19 19 0 0;
+    -fx-border-color: transparent;
+}
+.profile-editor .account-modal-close {
+    -fx-background-color: #ffffff26;
+    -fx-background-radius: 15;
+    -fx-min-width: 30;
+    -fx-min-height: 30;
+}
+.profile-editor .account-modal-close:hover, .profile-editor .account-modal-close:focused {
+    -fx-background-color: #ffffff40;
+}
+.profile-editor .account-modal-close .account-modal-close-stroke { -fx-fill: white; }
+.profile-avatar {
+    -fx-background-color: #ffffff26;
+    -fx-background-radius: 14;
+    -fx-border-color: #ffffff40;
+    -fx-border-radius: 14;
+    -fx-min-width: 46; -fx-pref-width: 46; -fx-max-width: 46;
+    -fx-min-height: 46; -fx-pref-height: 46; -fx-max-height: 46;
+}
+.profile-avatar-text { -fx-font-family: "Manrope"; -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: white; }
+.profile-workspace { -fx-background-color: #f4edef; }
+.profile-editor .account-modal-body { -fx-padding: 14 16; }
+.profile-editor .account-modal-footer {
+    -fx-padding: 11 20;
+    -fx-border-color: #e7d7da transparent transparent transparent;
+}
+.profile-form-card {
+    -fx-background-color: #fffffffa;
+    -fx-background-radius: 14;
+    -fx-border-color: #e7d7da;
+    -fx-border-radius: 14;
+    -fx-padding: 15 16;
+}
+.profile-form-card .birth-date-picker > .text-field { -fx-padding: 7 10; }

@@ -456,7 +456,7 @@ public class RoleHomeController {
         }
         Button edit = new Button("Edit account");
         edit.getStyleClass().add("rh-btn-secondary");
-        edit.setOnAction(e -> Pages.go("account"));
+        edit.setOnAction(e -> AccountController.show(edit, changed -> Pages.go("rolehome")));
         HBox title = new HBox(10, Pages.label("Welcome, " + user.getFirstName(), "rh-card-title"),
                 Pages.pill(type, "red"));
         title.setAlignment(Pos.CENTER_LEFT);

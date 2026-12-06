@@ -1,33 +1,99 @@
 package controllers;
 
+import java.util.function.Consumer;
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.util.Duration;
 import model.User;
 
 /** Displays the signed-in user's profile and opens Account settings. */
 public class ProfileCardController {
-    @FXML private Button profileButton;
+    @FXML private MenuButton profileButton;
     @FXML private Label initialsLabel, nameLabel, emailLabel;
+    private final PauseTransition closeDelay = new PauseTransition(Duration.millis(250));
+    private boolean openedByHover;
+    private Node popupContent;
+    private Consumer<Boolean> onProfileSaved = addressChanged -> { };
 
     @FXML
     private void initialize() {
-        if ("account".equals(Pages.current)) profileButton.getStyleClass().add("rh-profile-active");
+        emailLabel.visibleProperty().bind(emailLabel.textProperty().isNotEmpty());
+        emailLabel.managedProperty().bind(emailLabel.visibleProperty());
         refreshProfile();
+        closeDelay.setOnFinished(event -> profileButton.hide());
+        profileButton.setOnMouseEntered(event -> {
+            closeDelay.stop();
+            if (!profileButton.isShowing()) {
+                openedByHover = true;
+                profileButton.show();
+            }
+        });
+        profileButton.setOnMouseExited(event -> closeAfterHover());
+        profileButton.setOnShown(event -> watchPopup());
+        profileButton.setOnHidden(event -> {
+            closeDelay.stop();
+            openedByHover = false;
+        });
+        profileButton.setOnMousePressed(ProfileCardController::ignorePrimaryClick);
+        profileButton.setOnMouseReleased(ProfileCardController::ignorePrimaryClick);
+    }
+
+    private void watchPopup() {
+        var popup = profileButton.getItems().getFirst().getParentPopup();
+        if (popup == null || popup.getSkin() == null) return;
+        Node content = popup.getSkin().getNode();
+        if (content == popupContent) return;
+        popupContent = content;
+        content.addEventHandler(MouseEvent.MOUSE_ENTERED, event -> closeDelay.stop());
+        content.addEventHandler(MouseEvent.MOUSE_EXITED, event -> closeAfterHover());
+    }
+
+    private void closeAfterHover() {
+        if (openedByHover && profileButton.isShowing()) closeDelay.playFromStart();
+    }
+
+    private static void ignorePrimaryClick(MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY) event.consume();
     }
 
     @FXML
     private void openAccount() {
-        if (!"account".equals(Pages.current)) Pages.go("account");
+        profileButton.hide();
+        openAccount(profileButton);
     }
 
-    void refreshProfile() {
+    void openAccount(Node anchor) {
+        AccountController.show(anchor, addressChanged -> {
+            refreshProfile();
+            onProfileSaved.accept(addressChanged);
+        });
+    }
+
+    void setOnProfileSaved(Consumer<Boolean> onProfileSaved) {
+        this.onProfileSaved = onProfileSaved;
+    }
+
+    @FXML
+    private void logout() throws java.io.IOException {
+        Pages.logout();
+    }
+
+    private void refreshProfile() {
         User user = Pages.user();
         if (user != null) {
-            initialsLabel.setText(initial(user.getFirstName()) + initial(user.getLastName()));
+            initialsLabel.setText(initials(user));
             nameLabel.setText(user.getFirstName() + " " + user.getLastName());
-            emailLabel.setText(user.getEmail());
+            emailLabel.setText(user.getEmail() == null ? "" : user.getEmail().strip());
         }
+    }
+
+    static String initials(User user) {
+        return initial(user.getFirstName()) + initial(user.getLastName());
     }
 
     /**
