@@ -42,8 +42,9 @@ public class ProfileCardController {
             closeDelay.stop();
             openedByHover = false;
         });
-        profileButton.setOnMousePressed(ProfileCardController::ignorePrimaryClick);
-        profileButton.setOnMouseReleased(ProfileCardController::ignorePrimaryClick);
+        profileButton.addEventFilter(MouseEvent.MOUSE_PRESSED, ProfileCardController::consumePrimaryButtonEvent);
+        profileButton.addEventFilter(MouseEvent.MOUSE_RELEASED, ProfileCardController::consumePrimaryButtonEvent);
+        profileButton.addEventFilter(MouseEvent.MOUSE_CLICKED, this::handleProfileClick);
     }
 
     private void watchPopup() {
@@ -60,7 +61,19 @@ public class ProfileCardController {
         if (openedByHover && profileButton.isShowing()) closeDelay.playFromStart();
     }
 
-    private static void ignorePrimaryClick(MouseEvent event) {
+    private void handleProfileClick(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY || !event.isStillSincePress()) return;
+        event.consume();
+        closeDelay.stop();
+        if (profileButton.isShowing() && !openedByHover) {
+            profileButton.hide();
+        } else {
+            openedByHover = false;
+            profileButton.show();
+        }
+    }
+
+    private static void consumePrimaryButtonEvent(MouseEvent event) {
         if (event.getButton() == MouseButton.PRIMARY) event.consume();
     }
 
