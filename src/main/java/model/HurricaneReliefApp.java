@@ -708,6 +708,50 @@ public class HurricaneReliefApp {
         return submitHouseholdRequest(type, description, location, people, pets, medicalNeeds, contact);
     }
 
+    /** Updates a submitted request, retaining the original details if the save fails. */
+    public synchronized boolean editAndSaveRequest(ReliefRequest request, RequestType type, String description,
+            String address, List<Person> people, List<Pet> pets, String medical, TripContact contact)
+            throws java.io.IOException {
+        if (request == null || reliefRequestCatalog.getRequest(request.getRequestId()) != request
+                || !canEditRequest(request) || type == null || !validAddress(address)
+                || description == null || description.isBlank() || people == null || people.isEmpty()
+                || contact == null || !contact.hasContactMethod()
+                || !contact.hasValidPhone() || !contact.hasValidEmail()) return false;
+
+        var previous = new ReliefRequest(request);
+        request.setType(type);
+        request.setLocation(address);
+        request.setDescription(description);
+        request.setFamilyMembers(people);
+        request.setNumberOfPeopleNeeded(people.size());
+        if (pets != null) request.setPets(pets);
+        request.setMedicalNeeds(medical);
+        request.setTripContact(contact);
+        if (saveData()) return true;
+
+        request.setType(previous.getType());
+        request.setLocation(previous.getLocation());
+        request.setDescription(previous.getDescription());
+        request.setFamilyMembers(previous.getFamilyMembers());
+        request.setNumberOfPeopleNeeded(previous.getNumberOfPeopleNeeded());
+        request.restorePets(previous.getPets());
+        request.setNumberOfAnimals(previous.getNumberOfAnimals());
+        request.setAnimalNotes(previous.getAnimalNotes());
+        request.setMedicalNeeds(previous.getMedicalNeeds());
+        request.setTripContact(previous.getTripContact());
+        request.setPriority(previous.getPriority());
+        throw requestSaveFailure();
+    }
+
+    /** Submits a new request only if it can also be saved. */
+    public synchronized ReliefRequest submitAndSaveHouseholdRequest(RequestType type, String description, String location,
+            List<Person> people, List<Pet> pets, String medicalNeeds, String phone, String email) throws java.io.IOException {
+        ReliefRequest request = submitHouseholdRequest(type, description, location, people, pets, medicalNeeds, phone, email);
+        if (request == null || saveData()) return request;
+        reliefRequestCatalog.getRequests().remove(request);
+        throw requestSaveFailure();
+    }
+
     private ReliefRequest submitHouseholdRequest(RequestType type, String description, String location,
             List<Person> people, List<Pet> pets, String medicalNeeds, TripContact contact) {
         if (currentUser == null || type == null || description == null || description.isBlank()
@@ -721,7 +765,6 @@ public class HurricaneReliefApp {
         request.setMedicalNeeds(medicalNeeds);
         request.setTripContact(contact);
         request.setForHurricane(getActiveHurricane());
-        currentUser.setAssociatedPeople(new ArrayList<>(people));
         currentUser.submitReliefRequest(request);
         return request;
     }
@@ -912,6 +955,67 @@ public class HurricaneReliefApp {
         ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
         return currentUser != null && request != null && !hasAdmission(requestId)
                 && request.releaseAssignment(currentUser.getVolunteerProfile());
+    }
+
+    public enum RequestAction { CLAIM, START, COMPLETE, RETURN, CANCEL, SELECT_SHELTER, CHECK_IN }
+
+    /** Applies a workflow change and restores the previous state if persistence fails. */
+    public synchronized boolean saveRequestAction(UUID requestId, RequestAction action, Shelter shelter)
+            throws java.io.IOException {
+        ReliefRequest request = reliefRequestCatalog.getRequest(requestId);
+        if (request == null) return false;
+        if (action == RequestAction.CHECK_IN) return checkInAndSave(requestId, shelter);
+
+        RequestStatus previousStatus = request.getStatus();
+        UUID previousDestination = request.getDestinationShelterId();
+        VolunteerProfile previousVolunteer = request.getAssignedVolunteer();
+        VolunteerProfile affectedVolunteer = previousVolunteer != null ? previousVolunteer
+                : currentUser == null ? null : currentUser.getVolunteerProfile();
+        AvailabilityStatus previousAvailability = affectedVolunteer == null ? null
+                : affectedVolunteer.getAvailabilityStatus();
+
+        boolean applied = switch (action) {
+            case CLAIM -> claimRequest(requestId);
+            case START -> startRequest(requestId);
+            case COMPLETE -> finishRequest(requestId);
+            case RETURN -> releaseAssignment(requestId);
+            case CANCEL -> cancelRequest(requestId);
+            case SELECT_SHELTER -> selectShelter(requestId, shelter);
+            case CHECK_IN -> throw new IllegalStateException("Check-in uses its own rollback.");
+        };
+        if (!applied) return false;
+        if (saveData()) return true;
+
+        request.restoreStatus(previousStatus);
+        request.setDestinationShelterId(previousDestination);
+        request.setAssignedVolunteer(previousVolunteer);
+        if (affectedVolunteer != null) affectedVolunteer.setAvailability(previousAvailability);
+        throw requestSaveFailure();
+    }
+
+    private boolean checkInAndSave(UUID requestId, Shelter shelter) throws java.io.IOException {
+        if (shelter == null || !getManagedShelters().contains(shelter)) return false;
+
+        synchronized (shelter) {
+            int occupancy = shelter.getOccupancy();
+            ShelterStatus status = shelter.getStatus();
+            var admissions = shelter.getAdmissions();
+            var updated = shelter.getLastUpdated();
+            if (!checkIn(requestId, shelter)) return false;
+            if (saveData()) return true;
+
+            shelter.restoreAdmissions(admissions);
+            shelter.setOccupancy(occupancy);
+            shelter.setStatus(status);
+            shelter.setLastUpdated(updated);
+            throw requestSaveFailure();
+        }
+    }
+
+    private java.io.IOException requestSaveFailure() {
+        return new java.io.IOException(hasSaveConflict()
+                ? "Another session saved newer data. Reopen the app before making further changes."
+                : "The request change could not be saved. Try again.");
     }
 
     /**

@@ -25,6 +25,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import location.Address;
 import location.MapTools;
+import model.HurricaneReliefApp.RequestAction;
 import model.HurricaneReliefApp;
 import model.ReliefRequest;
 import model.RequestStatus;
@@ -125,6 +126,26 @@ public final class Pages {
         selectedShelter = null;
         editing = false;
         App.setRoot("login");
+    }
+
+    static void configureRequestHelp(javafx.scene.control.Button button) {
+        boolean resident = user() != null && !isVolunteer();
+        button.setVisible(resident);
+        button.setManaged(resident);
+        button.setOnAction(event -> startRequest(button));
+    }
+
+    static void startRequest(Node anchor) {
+        if (user() != null && !isVolunteer()) RequestFormController.showNewRequest(anchor);
+    }
+
+    static boolean saveRequestAction(ReliefRequest request, RequestAction action, Shelter shelter) {
+        try {
+            return app().saveRequestAction(request.getRequestId(), action, shelter);
+        } catch (IOException failure) {
+            new Alert(Alert.AlertType.ERROR, failure.getMessage()).showAndWait();
+            return false;
+        }
     }
 
     /**

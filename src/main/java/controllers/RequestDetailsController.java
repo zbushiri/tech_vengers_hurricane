@@ -8,6 +8,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import model.HurricaneReliefApp.RequestAction;
 import model.ReliefRequest;
 import model.RequestStatus;
 import model.Shelter;
@@ -101,9 +102,10 @@ public class RequestDetailsController extends PageController {
         }
         steps.getChildren().add(step(done ? "done" : assigned ? "current" : "pending",
                 assigned || done ? "Assigned to " + helper : "Assigned",
-                assigned || done ? "A volunteer is on the way" : "Waiting for a volunteer"));
+                done ? "Volunteer assistance completed"
+                        : assigned ? "A volunteer is on the way" : "Waiting for a volunteer"));
         steps.getChildren().add(step(done ? "done" : "pending", "Complete",
-                done ? "Done" : helper.equals("Pending") ? "Pending" : helper + " marks this when you arrive"));
+                done ? "Done" : "Pending"));
         return steps;
     }
 
@@ -127,9 +129,7 @@ public class RequestDetailsController extends PageController {
      * @param request the request to cancel
      */
     private void confirmCancel(ReliefRequest request) {
-        String helper = Pages.helper(request);
-        String text = (helper.equals("Pending") ? "" : helper + " will be told you no longer need help. ")
-                + "You can submit a new request anytime.";
+        String text = "This closes the request. You can submit a new request anytime.";
         Button keep = new Button("Keep request");
         keep.getStyleClass().add("rh-btn-secondary");
         Button cancel = new Button("Cancel request");
@@ -144,8 +144,7 @@ public class RequestDetailsController extends PageController {
         overlay.getStyleClass().add("pg-overlay");
         keep.setOnAction(e -> root.getChildren().remove(overlay));
         cancel.setOnAction(e -> {
-            if ((request.getStatus() == RequestStatus.CANCELLED
-                    || Pages.app().cancelRequest(request.getRequestId())) && Pages.save()) {
+            if (Pages.saveRequestAction(request, RequestAction.CANCEL, null)) {
                 Pages.go("myrequests");
             }
         });

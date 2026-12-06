@@ -28,7 +28,7 @@ public class RequestSubmittedController extends PageController {
         ReliefRequest request = Pages.selectedRequest;
         Label check = Pages.label("✓", "pg-check");
         Label title = Pages.label("Your request was sent", "pg-h2");
-        Label text = Pages.label("We'll text you when a volunteer accepts your request.", "rh-muted");
+        Label text = Pages.label("Check My requests for updates on your request.", "rh-muted");
 
         GridPane details = new GridPane();
         details.setHgap(40);

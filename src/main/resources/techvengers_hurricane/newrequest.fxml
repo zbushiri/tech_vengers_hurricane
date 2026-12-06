@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane fx:id="root" styleClass="request-modal-shell" stylesheets="@requestform.css"
+           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="controllers.RequestFormController">
+    <VBox styleClass="request-modal">
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="request-modal-header">
+            <VBox spacing="3">
+                <Label fx:id="titleLabel" text="New request" styleClass="form-hero-title" />
+                <Label text="Tell volunteers what you need and where to go." wrapText="true" styleClass="form-hero-caption" />
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button onAction="#close" accessibleText="Close new request" styleClass="request-modal-close">
+                <graphic><SVGPath content="M 1 1 L 9 9 M 9 1 L 1 9" styleClass="request-modal-cross" /></graphic>
+            </Button>
+        </HBox>
+        <StackPane VBox.vgrow="ALWAYS" styleClass="request-modal-watermark">
+            <ImageView id="requestWatermark" fitWidth="260" preserveRatio="true" opacity="0.13"
+                       mouseTransparent="true" StackPane.alignment="BOTTOM_RIGHT">
+                <image><Image url="@images/gamecock-watermark.png" /></image>
+                <StackPane.margin><Insets right="12" bottom="8" /></StackPane.margin>
+            </ImageView>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="request-modal-scroll">
+                <VBox fx:id="body" styleClass="request-modal-body" />
+            </ScrollPane>
+        </StackPane>
+        <HBox fx:id="modalActions" alignment="CENTER_RIGHT" spacing="10" styleClass="request-modal-footer" />
+    </VBox>
+</StackPane>

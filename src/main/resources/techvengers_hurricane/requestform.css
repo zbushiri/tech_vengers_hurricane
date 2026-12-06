@@ -1,3 +1,74 @@
 @import "theme.css";
 @import "rolehome.css";
 @import "pages.css";
+@import "formcontrols.css";
+
+.request-section {
+    -fx-spacing: 12;
+    -fx-padding: 15 16;
+    -fx-background-color: #fdfafbfa;
+    -fx-border-color: #e7d7da;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+}
+.request-section-fields { -fx-spacing: 10; }
+
+.request-feature-title {
+    -fx-font-family: "Manrope";
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #202124;
+}
+.request-feature-badge {
+    -fx-background-color: #f4e6e8;
+    -fx-background-radius: 9;
+    -fx-min-width: 30; -fx-pref-width: 30; -fx-max-width: 30;
+    -fx-min-height: 30; -fx-pref-height: 30; -fx-max-height: 30;
+}
+.request-feature-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #73000a;
+    -fx-stroke-width: 1.35;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.request-context-row {
+    -fx-background-color: #faf5f6;
+    -fx-background-radius: 10;
+    -fx-padding: 10 11;
+}
+.request-modal-shell { -fx-background-color: transparent; -fx-padding: 12; -fx-font-size: 13px; }
+.request-modal {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-border-color: #e7d7da;
+    -fx-border-radius: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.24), 13, 0.10, 0, 3);
+}
+.request-modal-header {
+    -fx-padding: 16 20;
+    -fx-background-color: linear-gradient(to right, #570008, #73000a);
+    -fx-background-radius: 19 19 0 0;
+}
+.request-modal-footer {
+    -fx-padding: 11 20;
+    -fx-border-color: #e7d7da transparent transparent transparent;
+}
+.request-modal-footer .rh-btn-secondary { -fx-border-color: #cfcbc8; }
+.request-modal-watermark { -fx-background-color: #f4edef; }
+.request-modal-scroll, .request-modal-scroll > .viewport { -fx-background-color: transparent; }
+.request-modal-body { -fx-padding: 14 16; }
+.request-modal-error { -fx-background-radius: 0; -fx-border-radius: 0; }
+.request-modal-close {
+    -fx-min-width: 30;
+    -fx-min-height: 30;
+    -fx-background-insets: 0;
+    -fx-content-display: graphic-only;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-background-color: #ffffff26;
+    -fx-background-radius: 15;
+    -fx-cursor: hand;
+}
+.request-modal-close:hover, .request-modal-close:focused { -fx-background-color: #ffffff40; }
+.request-modal-cross { -fx-fill: transparent; -fx-stroke: white; -fx-stroke-width: 1.5; -fx-stroke-line-cap: round; }

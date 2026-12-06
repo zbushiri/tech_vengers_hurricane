@@ -396,10 +396,13 @@ public class HurricaneReliefAppTest {
     }
 
     @Test
-    public void householdIsSavedAsUsersAssociatedPeople() {
+    public void householdRequestLeavesSavedFamilyIntact() {
         app.login("dcarter", "carter2026");
-        app.submitHouseholdRequest(RequestType.TRANSPORTATION, "Street is flooded", HOME, family(3), List.of(), "");
-        assertEquals(3, resident.getAssociatedPeople().size());
+        var savedFamily = List.copyOf(resident.getAssociatedPeople());
+        ReliefRequest request = app.submitHouseholdRequest(RequestType.TRANSPORTATION,
+                "Street is flooded", HOME, family(3), List.of(), "");
+        assertEquals(3, request.getFamilyMembers().size());
+        assertEquals(savedFamily, resident.getAssociatedPeople());
     }
 
     @Test
@@ -629,6 +632,77 @@ public class HurricaneReliefAppTest {
         loadSeedData();
         assertFalse(app.hasSaveConflict());
         assertTrue(app.saveData());
+    }
+
+    @Test public void failedCompletionAndCheckInRestoreWorkflowState() throws IOException {
+        loadSeedData();
+        assertTrue(app.login("johndoe", "password123"));
+        ReliefRequest request = app.submitHouseholdRequest(RequestType.TRANSPORTATION, "Audit trip",
+                HOME, family(2), List.of(), "");
+        assertNotNull(request);
+        claimedByRosa(request);
+        Shelter shelter = app.getManagedShelters().stream().filter(item -> item.canAccommodate(request))
+                .findFirst().orElseThrow();
+        assertTrue(app.selectShelter(request.getRequestId(), shelter));
+        assertTrue(app.startRequest(request.getRequestId()));
+        assertTrue(app.saveData());
+
+        Path state = dataDir.resolve("app-state.json");
+        String currentState = Files.readString(state);
+        try {
+            Files.writeString(state, currentState + System.lineSeparator());
+            int occupancy = shelter.getOccupancy();
+            var updated = shelter.getLastUpdated();
+
+            assertThrows(IOException.class, () -> app.saveRequestAction(request.getRequestId(),
+                    HurricaneReliefApp.RequestAction.CHECK_IN, shelter));
+            assertFalse(shelter.hasAdmission(request.getRequestId()));
+            assertEquals(occupancy, shelter.getOccupancy());
+            assertEquals(updated, shelter.getLastUpdated());
+        } finally {
+            Files.writeString(state, currentState);
+        }
+        assertTrue(app.saveRequestAction(request.getRequestId(), HurricaneReliefApp.RequestAction.CHECK_IN, shelter));
+        String checkedInState = Files.readString(state);
+        try {
+            Files.writeString(state, checkedInState + System.lineSeparator());
+
+            assertThrows(IOException.class, () -> app.saveRequestAction(request.getRequestId(),
+                    HurricaneReliefApp.RequestAction.COMPLETE, null));
+            assertEquals(RequestStatus.IN_PROGRESS, request.getStatus());
+            assertEquals(List.of(request), app.getMyAssignments());
+            assertEquals(AvailabilityStatus.ON_ASSIGNMENT, request.getAssignedVolunteer().getAvailabilityStatus());
+            assertTrue(shelter.hasAdmission(request.getRequestId()));
+        } finally {
+            Files.writeString(state, checkedInState);
+        }
+    }
+
+    @Test public void failedRequestEditRestoresOriginalDetails() throws IOException {
+        loadSeedData();
+        assertTrue(app.login("johndoe", "password123"));
+        ReliefRequest request = app.submitHouseholdRequest(RequestType.TRANSPORTATION, "Audit request edit",
+                HOME, family(2), List.of(), "");
+        assertNotNull(request);
+        assertTrue(app.saveData());
+        Path state = dataDir.resolve("app-state.json");
+        String currentState = Files.readString(state);
+        try {
+            Files.writeString(state, currentState + System.lineSeparator());
+
+            var original = new ReliefRequest(request);
+            assertThrows(IOException.class, () -> app.editAndSaveRequest(request, RequestType.SUPPLIES, "Updated",
+                    HOME, family(1), List.of(new Pet("Scout", "Dog")), "First aid",
+                    new TripContact("Audit resident", "", "resident@example.com")));
+            assertEquals(original.getType(), request.getType());
+            assertEquals(original.getDescription(), request.getDescription());
+            assertEquals(original.getFamilyMembers(), request.getFamilyMembers());
+            assertEquals(original.getPets(), request.getPets());
+            assertEquals(original.getMedicalNeeds(), request.getMedicalNeeds());
+            assertEquals(original.getPriority(), request.getPriority());
+        } finally {
+            Files.writeString(state, currentState);
+        }
     }
 
     @Test public void profileSavePreservesOtherSectionsInTheSnapshot() throws IOException {

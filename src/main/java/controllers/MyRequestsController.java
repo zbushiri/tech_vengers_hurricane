@@ -8,6 +8,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.layout.VBox;
 import model.ReliefRequest;
 
@@ -28,11 +30,6 @@ public class MyRequestsController extends PageController {
      */
     @Override
     protected void build() {
-        showHeaderButton("Request help", () -> {
-            Pages.editing = false;
-            Pages.go("requestform");
-        });
-
         List<ReliefRequest> requests = new ArrayList<>(Pages.app().getMyRequests());
         requests.sort(Comparator.comparing(ReliefRequest::getDateSubmitted,
                 Comparator.nullsLast(Comparator.reverseOrder())));
@@ -62,9 +59,16 @@ public class MyRequestsController extends PageController {
         }
 
         if (requests.isEmpty()) {
-            VBox empty = new VBox(10, Pages.label("☰", "pg-empty-icon"),
-                    Pages.label("You haven't submitted any requests yet", "pg-h2"),
-                    Pages.label("Select Request help to submit your first request.", "rh-muted"));
+            VBox lines = new VBox(2.5, new Rectangle(14, 1.5), new Rectangle(14, 1.5),
+                    new Rectangle(14, 1.5));
+            lines.setAlignment(Pos.CENTER);
+            StackPane icon = new StackPane(lines);
+            icon.getStyleClass().add("pg-empty-icon");
+            Button ask = new Button("Request help");
+            ask.getStyleClass().add("rh-btn-primary");
+            ask.setOnAction(e -> Pages.startRequest(ask));
+            VBox empty = new VBox(10, icon,
+                    Pages.label("You haven't submitted any requests yet", "pg-h2"), ask);
             empty.setAlignment(Pos.CENTER);
             empty.setMinHeight(320);
             empty.getStyleClass().add("pg-table-row");
