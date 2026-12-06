@@ -1,6 +1,0 @@
-@import "theme.css";
-@import "rolehome.css";
-@import "pages.css";
-
-/* Red notice at the top of Open requests while the volunteer has an active assignment. @author nate sheffield */
-.pg-claim-locked { -fx-text-fill: #b3261e; -fx-font-weight: bold; -fx-font-size: 13.5px; }

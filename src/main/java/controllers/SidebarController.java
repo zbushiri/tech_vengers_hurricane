@@ -23,9 +23,7 @@ public class SidebarController {
     private void initialize() {
         if (Pages.isVolunteer()) {
             link("Home", "rolehome");
-            if (Pages.app().isVerifiedVolunteer()) link("Requests", "openrequests");
             link("My Assignments", "myassignments");
-            link("Trip sheet", "tripsheet");
             link("Find shelters", "shelters", "shelterdetails");
         } else {
             link("Home", "rolehome");

@@ -99,8 +99,15 @@ public final class Pages {
         }
     }
 
+    static boolean openVolunteerRequests;
+
     public static void goToVolunteerRequests() {
-        go("openrequests");
+        openVolunteerRequests = true;
+        try {
+            go("myassignments");
+        } finally {
+            openVolunteerRequests = false;
+        }
     }
 
     static void goToShelter(Shelter shelter, Address origin) {
