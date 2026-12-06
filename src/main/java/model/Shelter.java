@@ -17,6 +17,7 @@ public class Shelter {
     private ShelterStatus status;
     private List<Accommodation> accommodations;
     private LocalDateTime lastUpdated;
+    private List<String> bringItemsOverride;
     private ArrayList<User> shelterOperators;
     private final ArrayList<ShelterAdmission> admissions = new ArrayList<>();
     private int petCapacity = 0;
@@ -346,6 +347,20 @@ public class Shelter {
      */
     public void setAccommodations(List<Accommodation> accommodations) {
         this.accommodations = accommodations;
+    }
+
+    /** Returns the saved packing list, or the default advice for this shelter. */
+    public List<String> getBringItems() {
+        if (bringItemsOverride != null) return bringItemsOverride;
+        return accommodations.contains(Accommodation.PET_FRIENDLY)
+                ? List.of("Photo ID if available", "Essential medication", "Pet carrier or leash")
+                : List.of("Photo ID if available", "Essential medication");
+    }
+
+    List<String> bringItemsOverride() { return bringItemsOverride; }
+
+    void setBringItemsOverride(List<String> items) {
+        bringItemsOverride = items == null ? null : List.copyOf(items);
     }
 
     /**

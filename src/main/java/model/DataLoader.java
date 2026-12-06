@@ -116,6 +116,9 @@ public class DataLoader extends DataConstants {
                 }
                 shelter.setShelterOperators(operators);
                 shelter.setPetCapacity(row.path("petCapacity").asInt(0));
+                if (row.path(SHELTER_BRING_ITEMS).isArray()) {
+                    shelter.setBringItemsOverride(strings(row.path(SHELTER_BRING_ITEMS)));
+                }
                 ArrayList<ShelterAdmission> admissions = new ArrayList<>();
                 for (JsonNode item : row.path("admissions")) {
                     admissions.add(new ShelterAdmission(UUID.fromString(item.path("requestId").asText()),

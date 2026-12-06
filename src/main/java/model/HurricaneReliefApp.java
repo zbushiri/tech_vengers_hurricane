@@ -481,6 +481,65 @@ public class HurricaneReliefApp {
         return true;
     }
 
+    public enum ShelterSaveResult { SAVED, REJECTED, SAVE_FAILED }
+
+    public synchronized ShelterSaveResult saveShelterAvailability(Shelter shelter,
+            ShelterStatus status, int capacity, int occupancy) {
+        if (!getManagedShelters().contains(shelter) || status == null || capacity < 0
+                || occupancy < shelter.getOccupants().size() || occupancy > capacity
+                || (status == ShelterStatus.FULL && occupancy < capacity)) return ShelterSaveResult.REJECTED;
+
+        int previousCapacity = shelter.getCapacity();
+        int previousOccupancy = shelter.getOccupancy();
+        ShelterStatus previousStatus = shelter.getStatus();
+        var previousUpdate = shelter.getLastUpdated();
+        applyAvailability(shelter, status, capacity, occupancy);
+        shelter.setLastUpdated(java.time.LocalDateTime.now());
+        if (shelterList.save()) return ShelterSaveResult.SAVED;
+
+        applyAvailability(shelter, previousStatus, previousCapacity, previousOccupancy);
+        shelter.setStatus(previousStatus);
+        shelter.setLastUpdated(previousUpdate);
+        return ShelterSaveResult.SAVE_FAILED;
+    }
+
+    private static void applyAvailability(Shelter shelter, ShelterStatus status, int capacity, int occupancy) {
+        if (capacity < shelter.getOccupancy()) shelter.setOccupancy(occupancy);
+        shelter.setCapacity(capacity);
+        shelter.setOccupancy(occupancy);
+        shelter.setStatus(status == ShelterStatus.OPEN && occupancy >= capacity ? ShelterStatus.FULL : status);
+    }
+
+    public synchronized ShelterSaveResult saveShelterServices(Shelter shelter, List<Accommodation> services) {
+        if (!getManagedShelters().contains(shelter) || services == null
+                || services.stream().anyMatch(java.util.Objects::isNull)) return ShelterSaveResult.REJECTED;
+        List<Accommodation> previousServices = shelter.getAccommodations();
+        var previousUpdate = shelter.getLastUpdated();
+        shelter.setAccommodations(new ArrayList<>(services));
+        shelter.setLastUpdated(java.time.LocalDateTime.now());
+        if (shelterList.save()) return ShelterSaveResult.SAVED;
+
+        shelter.setAccommodations(previousServices);
+        shelter.setLastUpdated(previousUpdate);
+        return ShelterSaveResult.SAVE_FAILED;
+    }
+
+    /** Saves a custom list for a managed shelter and restores the previous list if writing fails. */
+    public synchronized ShelterSaveResult saveShelterBringItems(Shelter shelter, List<String> items) {
+        if (!getManagedShelters().contains(shelter) || items == null
+                || items.stream().anyMatch(java.util.Objects::isNull)) return ShelterSaveResult.REJECTED;
+
+        var previousItems = shelter.bringItemsOverride();
+        var previousUpdate = shelter.getLastUpdated();
+        shelter.setBringItemsOverride(items.stream().map(String::strip).filter(item -> !item.isEmpty()).toList());
+        shelter.setLastUpdated(java.time.LocalDateTime.now());
+        if (shelterList.save()) return ShelterSaveResult.SAVED;
+
+        shelter.setBringItemsOverride(previousItems);
+        shelter.setLastUpdated(previousUpdate);
+        return ShelterSaveResult.SAVE_FAILED;
+    }
+
     /**
      * Records a completed background-check approval, as confirmed by a volunteer.
      * @param username volunteer account to verify

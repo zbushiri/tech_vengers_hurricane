@@ -1,3 +1,54 @@
 @import "theme.css";
 @import "rolehome.css";
 @import "pages.css";
+@import "formcontrols.css";
+
+.shelter-editing {
+    -fx-border-color: #e7d7da;
+    -fx-background-color: #faf7f7;
+    -fx-spacing: 12;
+}
+.shelter-editor-fields .combo-box,
+.shelter-editor-fields .text-field { -fx-min-height: 38; }
+.shelter-editor-actions {
+    -fx-padding: 10 0 0;
+    -fx-border-color: #e7d7da transparent transparent transparent;
+}
+.shelter-editor-actions .rh-btn-secondary { -fx-border-color: #cfcbc8; }
+.shelter-service-option {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #e7d7da;
+    -fx-border-radius: 8;
+    -fx-padding: 8 10;
+    -fx-cursor: hand;
+}
+.shelter-service-option:hover { -fx-border-color: #b5888e; }
+.shelter-service-option:selected {
+    -fx-background-color: #f4e6e8;
+    -fx-border-color: #b5888e;
+}
+.shelter-editor-fields .shelter-service-option:focused { -fx-border-color: #73000a; }
+.shelter-bring-bullet { -fx-text-fill: #73000a; }
+
+.shelter-edit-button {
+    -fx-background-color: #f4e6e8;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-padding: 0;
+    -fx-content-display: graphic-only;
+    -fx-alignment: center;
+    -fx-cursor: hand;
+}
+.shelter-edit-button:hover, .shelter-edit-button:focused { -fx-background-color: #73000a; }
+.shelter-edit-pencil {
+    -fx-fill: transparent;
+    -fx-stroke: #73000a;
+    -fx-stroke-width: 1.4;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.shelter-edit-button:hover .shelter-edit-pencil,
+.shelter-edit-button:focused .shelter-edit-pencil { -fx-stroke: white; }

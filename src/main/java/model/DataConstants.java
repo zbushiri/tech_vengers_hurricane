@@ -166,6 +166,8 @@ public abstract class DataConstants {
      * JSON field name for {@code status}.
      */
     protected static final String SHELTER_STATUS = "status";
+    /** JSON field name for the customized list of items to bring. */
+    protected static final String SHELTER_BRING_ITEMS = "bringItems";
     /**
      * JSON field name for {@code accommodations}.
      */

@@ -346,6 +346,9 @@ public class DataWriter extends DataConstants {
         json.put(SHELTER_ACCOMMODATIONS, enumArray(shelter.getAccommodations()));
         json.put(SHELTER_LAST_UPDATED, String.valueOf(shelter.getLastUpdated()));
         json.put("petCapacity", shelter.getPetCapacity());
+        if (shelter.bringItemsOverride() != null) {
+            json.put(SHELTER_BRING_ITEMS, shelter.bringItemsOverride());
+        }
         List<Object> admissions = new ArrayList<>();
         for (ShelterAdmission admission : shelter.getAdmissions()) {
             Map<String, Object> item = new LinkedHashMap<>();

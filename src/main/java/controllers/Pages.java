@@ -145,6 +145,14 @@ public final class Pages {
      */
     static boolean isVolunteer() { return user() != null && user().getVolunteerProfile() != null; }
 
+    static String accommodationName(model.Accommodation accommodation) {
+        return switch (accommodation) {
+            case PET_FRIENDLY -> "Pets allowed";
+            case MEDICAL_SUPPORT -> "Medical support";
+            case WHEELCHAIR_ACCESSIBLE -> "Wheelchair accessible";
+        };
+    }
+
     /**
      * Saves the current changes and offers a retry without repeating the action.
      * @return true if the changes were saved
