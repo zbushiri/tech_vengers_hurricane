@@ -171,7 +171,8 @@ public class User {
      * @return full street address text to depart from
      */
     public String getDepartureAddress() {
-        return location.Address.fromString(lastKnownLocation) != null ? lastKnownLocation : address;
+        var lastAddress = location.Address.fromString(lastKnownLocation);
+        return lastAddress != null && lastAddress.hasPostalFormat() ? lastKnownLocation : address;
     }
 
     /**

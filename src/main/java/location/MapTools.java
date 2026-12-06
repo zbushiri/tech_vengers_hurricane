@@ -23,26 +23,30 @@ public class MapTools implements RoutingService {
     private static final String GEOCODING_URL =
         "https://api.heigit.org/pelias/v1/search";
 
-    private static final String DIRECTIONS_URL =
-        "https://api.heigit.org/openrouteservice/v2/directions/driving-car";
-
     private static final String ROUTE_GEOJSON_URL =
         "https://api.heigit.org/openrouteservice/v2/directions/";
-    private static MapTools mapTools;
-    private final String apiKey = getApiKey();
+    private static final class Shared {
+        private static final MapTools INSTANCE = new MapTools();
+    }
+
+    private final String apiKey;
     private final HttpClient httpClient;
-    private final ObjectMapper objectMapper;
-    private final java.util.concurrent.ConcurrentMap<String, Coordinates> savedCoordinates =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.util.Map<String, RoutePlan> savedRoutes = new java.util.HashMap<>();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final MapLookupCache<String, Coordinates> savedCoordinates =
+            new MapLookupCache<>(256, Duration.ofHours(1));
+    private final MapLookupCache<RouteKey, DrivingRoute> savedRoutes =
+            new MapLookupCache<>(96, Duration.ofMinutes(5));
 
     private MapTools() {
-        httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
-                .build();
-
-        objectMapper = new ObjectMapper();
+        this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(), getApiKey());
     }
+
+    MapTools(HttpClient httpClient, String apiKey) {
+        this.httpClient = httpClient;
+        this.apiKey = apiKey;
+    }
+
+    private record RouteKey(String origin, String destination, String profile) { }
 
     /**
      * Reads the project API key while still accepting the older variable name.
@@ -85,10 +89,7 @@ public class MapTools implements RoutingService {
      * @return the shared instance, created on first access
      */
     public static MapTools getInstance() {
-        if(mapTools == null){
-            mapTools = new MapTools();
-        }
-        return mapTools;
+        return Shared.INSTANCE;
     }
 
     /**
@@ -104,13 +105,12 @@ public class MapTools implements RoutingService {
         requirePostalAddress(address);
         checkForApiKey();
 
-        String addressText = address.toString();
-        if (savedCoordinates.containsKey(addressText)) {
-            return savedCoordinates.get(addressText);
-        }
+        return savedCoordinates.lookup(address.toString(), () -> fetchCoordinates(address));
+    }
 
+    private Coordinates fetchCoordinates(Address address) throws IOException, InterruptedException {
         String encodedAddress = URLEncoder.encode(
-                addressText,
+                address.toString(),
                 StandardCharsets.UTF_8
         );
 
@@ -145,11 +145,7 @@ public class MapTools implements RoutingService {
                 .readTree(response.body())
                 .path("features");
 
-        JsonNode bestResult = findBestResult(features);
-
-        Coordinates coordinates = readCoordinates(bestResult);
-        savedCoordinates.put(addressText, coordinates);
-        return coordinates;
+        return readCoordinates(findBestResult(features));
     }
 
     /**
@@ -200,13 +196,9 @@ public class MapTools implements RoutingService {
      * @throws IOException if routing fails or returns incomplete data
      */
     @Override
-    public synchronized RoutePlan route(Address from, Address to) throws IOException {
-        requirePostalAddress(from);
-        requirePostalAddress(to);
-        String key = from + " -> " + to;
-        if (savedRoutes.containsKey(key)) return savedRoutes.get(key);
+    public RoutePlan route(Address from, Address to) throws IOException {
         try {
-            return routeFromCoordinates(key, getCoordinates(from), to);
+            return printableRoute(getDrivingRoute(from, to));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new IOException("Routing interrupted.", interrupted);
@@ -215,10 +207,9 @@ public class MapTools implements RoutingService {
         }
     }
 
-    public synchronized RoutePlan routeFromDevice(Coordinates from, Address to) throws IOException {
-        requirePostalAddress(to);
+    public RoutePlan routeFromDevice(Coordinates from, Address to) throws IOException {
         try {
-            return routeFromCoordinates("device:" + from.getLatitude() + "," + from.getLongitude() + " -> " + to, from, to);
+            return printableRoute(getDeviceRoute(from, to, "driving-car"));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new IOException("Routing interrupted.", interrupted);
@@ -227,24 +218,14 @@ public class MapTools implements RoutingService {
         }
     }
 
-    private RoutePlan routeFromCoordinates(String key, Coordinates from, Address to)
-            throws IOException, InterruptedException {
-        RoutePlan cached = savedRoutes.get(key);
-        if (cached != null) return cached;
-        JsonNode data = getRoute(from, getCoordinates(to));
-        double meters = data.path("summary").path("distance").asDouble(-1);
-        ArrayList<String> instructions = new ArrayList<>();
-        for (JsonNode segment : data.path("segments")) {
-            for (JsonNode step : segment.path("steps")) {
-                String instruction = step.path("instruction").asText("");
-                if (!instruction.isBlank()) instructions.add(instruction);
-            }
+    private static RoutePlan printableRoute(DrivingRoute route) throws IOException {
+        if (!Double.isFinite(route.getDistanceMeters()) || route.getDistanceMeters() < 0
+                || route.getInstructions().isEmpty()) {
+            throw new IOException("Route response is missing distance or directions.");
         }
-        if (meters < 0 || instructions.isEmpty()) throw new IOException("Route response is missing distance or directions.");
-        RoutePlan plan = new RoutePlan(meters, instructions);
-        savedRoutes.put(key, plan);
-        return plan;
+        return new RoutePlan(route.getDistanceMeters(), route.getInstructions());
     }
+
     /**
      * Validates that the provided address is a valid postal address.
      * @param address The address to validate
@@ -299,48 +280,6 @@ public class MapTools implements RoutingService {
     }
 
     /**
-     * Calculates the route information from one location to the next
-     * @param start Starting location
-     * @param end Ending location
-     * @return A json node representing the route.
-     * @throws IOException if the mapping service or route response is unavailable
-     * @throws InterruptedException if the network operation is interrupted
-     * @throws IllegalStateException if the API key is not set
-     */
-    private JsonNode getRoute(Coordinates start, Coordinates end)
-            throws IOException, InterruptedException {
-
-        String requestBody =
-                "{ \"coordinates\": [[" +
-                        start.getLongitude() + "," + start.getLatitude() +
-                        "],[" +
-                        end.getLongitude() + "," + end.getLatitude() +
-                        "]], \"instructions\": true, \"language\": \"en\" }";
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DIRECTIONS_URL))
-                .header("Authorization", apiKey)
-                .header("Content-Type", "application/json")
-                .timeout(Duration.ofSeconds(15))
-                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
-
-        if (response.statusCode() != 200) {
-            throw new IOException("Could not get driving directions.");
-        }
-
-        return objectMapper
-                .readTree(response.body())
-                .path("routes")
-                .path(0);
-    }
-
-    /**
      * Determines the route from one address to another and returns it to show on a map.
      * @param startingAddress   The address the route begins at
      * @param endingAddress The address the route ends on
@@ -367,21 +306,30 @@ public class MapTools implements RoutingService {
     public DrivingRoute getRouteForMode(Address startingAddress, Address endingAddress,
             String profile) throws IOException, InterruptedException {
 
-        return getRouteForMode(new MapLocation(startingAddress, getCoordinates(startingAddress)),
-                endingAddress, profile);
+        validateRoute(endingAddress, profile);
+        requirePostalAddress(startingAddress);
+        var key = new RouteKey(startingAddress.toString(), endingAddress.toString(), profile);
+        return savedRoutes.lookup(key, () -> fetchRoute(
+                new MapLocation(startingAddress, getCoordinates(startingAddress)), endingAddress, profile));
     }
 
     public DrivingRoute getDeviceRoute(Coordinates start, Address end, String profile)
             throws IOException, InterruptedException {
-        return getRouteForMode(new MapLocation(null, start), end, profile);
+        validateRoute(end, profile);
+        var key = new RouteKey("device:" + start, end.toString(), profile);
+        return savedRoutes.lookup(key, () -> fetchRoute(new MapLocation(null, start), end, profile));
     }
 
-    private DrivingRoute getRouteForMode(MapLocation startingLocation, Address endingAddress, String profile)
-            throws IOException, InterruptedException {
-        if (!profile.equals("driving-car") && !profile.equals("foot-walking")
-                && !profile.equals("cycling-regular")) {
+    private void validateRoute(Address destination, String profile) throws IOException {
+        requirePostalAddress(destination);
+        if (!"driving-car".equals(profile) && !"foot-walking".equals(profile) && !"cycling-regular".equals(profile)) {
             throw new IllegalArgumentException("Unknown travel mode.");
         }
+        checkForApiKey();
+    }
+
+    private DrivingRoute fetchRoute(MapLocation startingLocation, Address endingAddress, String profile)
+            throws IOException, InterruptedException {
         Coordinates startCoordinates = startingLocation.getCoordinates();
         Coordinates endCoordinates = getCoordinates(endingAddress);
 
@@ -405,12 +353,9 @@ public class MapTools implements RoutingService {
                 endCoordinates
         );
 
-        return new DrivingRoute(
-                startingLocation,
-                endingLocation,
-                routePoints, instructions, feature.path("properties").path("summary")
-                        .path("duration").asDouble(Double.NaN)
-        );
+        JsonNode summary = feature.path("properties").path("summary");
+        return new DrivingRoute(startingLocation, endingLocation, routePoints, instructions,
+                summary.path("duration").asDouble(Double.NaN), summary.path("distance").asDouble(Double.NaN));
     }
 
     /**

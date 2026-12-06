@@ -14,6 +14,7 @@ public class DrivingRoute {
     private final ArrayList<Coordinates> routePoints;
     private final List<String> instructions;
     private final double durationSeconds;
+    private final double distanceMeters;
 
     /**
      * Creates a drawable route with departure, destination and route coordinates.
@@ -36,11 +37,17 @@ public class DrivingRoute {
 
     public DrivingRoute(MapLocation startingLocation, MapLocation endingLocation,
             ArrayList<Coordinates> routePoints, List<String> instructions, double durationSeconds) {
+        this(startingLocation, endingLocation, routePoints, instructions, durationSeconds, Double.NaN);
+    }
+
+    public DrivingRoute(MapLocation startingLocation, MapLocation endingLocation,
+            ArrayList<Coordinates> routePoints, List<String> instructions, double durationSeconds, double distanceMeters) {
         this.instructions = List.copyOf(instructions);
+        this.distanceMeters = distanceMeters;
         this.durationSeconds = durationSeconds;
         this.startingLocation = startingLocation;
         this.endingLocation = endingLocation;
-        this.routePoints = routePoints;
+        this.routePoints = new ArrayList<>(routePoints);
     }
 
     /**
@@ -64,10 +71,13 @@ public class DrivingRoute {
      * @return the route points
      */
     public ArrayList<Coordinates> getRoutePoints() {
-        return routePoints;
+        return new ArrayList<>(routePoints);
     }
     public List<String> getInstructions() { return instructions; }
 
     /** Returns the routing estimate in seconds, or NaN if the service omitted it. */
     public double getDurationSeconds() { return durationSeconds; }
+
+    /** Returns the route distance in meters, or NaN when the service omitted it. */
+    public double getDistanceMeters() { return distanceMeters; }
 }

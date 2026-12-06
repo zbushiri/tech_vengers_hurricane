@@ -874,7 +874,7 @@ public class HurricaneReliefApp {
             savedDeparture = volunteer.getDepartureAddress();
         }
         location.Address departure = location.Address.fromString(savedDeparture);
-        boolean defaultDeparture = departure == null;
+        boolean defaultDeparture = departure == null || !departure.hasPostalFormat();
         if (defaultDeparture) departure = location.Address.fromString(DEFAULT_DEPARTURE_ADDRESS);
         String printedDeparture = departure.toString() + (defaultDeparture ? " (USC default)" : "");
         location.Address stop = location.Address.fromString(request.getLocation());
