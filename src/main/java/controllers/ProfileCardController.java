@@ -35,7 +35,7 @@ public class ProfileCardController {
      * @param name the name
      * @return the initial, or an empty string
      */
-    private static String initial(String name) {
+    static String initial(String name) {
         return name == null || name.isEmpty() ? "" : name.substring(0, 1).toUpperCase();
     }
 }

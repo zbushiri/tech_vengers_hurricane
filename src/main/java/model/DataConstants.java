@@ -128,6 +128,7 @@ public abstract class DataConstants {
      * JSON field name for {@code age}.
      */
     protected static final String PERSON_AGE = "age";
+    protected static final String BIRTH_DATE = "birthDate";
     /**
      * JSON field name for {@code specialNeeds}.
      */

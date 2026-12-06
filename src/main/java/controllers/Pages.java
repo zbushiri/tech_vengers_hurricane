@@ -19,6 +19,9 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import location.Address;
 import location.MapTools;
@@ -153,6 +156,23 @@ public final class Pages {
         pill.getStyleClass().addAll("rh-pill", "pg-pill-" + tone);
         pill.setMinWidth(Label.USE_PREF_SIZE);
         return pill;
+    }
+
+    /** Measures wrapped content after assigning each column its share of the available width. */
+    static GridPane twoColumns(Region left, Region right, double gap) {
+        GridPane grid = new GridPane();
+        grid.setHgap(gap);
+        for (Region child : List.of(left, right)) {
+            ColumnConstraints column = new ColumnConstraints();
+            column.setPercentWidth(50);
+            grid.getColumnConstraints().add(column);
+            child.setMinWidth(0);
+            child.setMaxWidth(Double.MAX_VALUE);
+            GridPane.setValignment(child, javafx.geometry.VPos.TOP);
+            GridPane.setFillHeight(child, false);
+        }
+        grid.addRow(0, left, right);
+        return grid;
     }
 
     /**

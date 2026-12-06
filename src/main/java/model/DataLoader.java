@@ -58,19 +58,7 @@ public class DataLoader extends DataConstants {
                     try { roles.add(AccountRole.valueOf(role.toUpperCase(Locale.ROOT))); }
                     catch (IllegalArgumentException e) { /* Ignore obsolete role names. */ }
                 }
-                ArrayList<Person> people = new ArrayList<>();
-                JsonNode peopleJSON = row.path(ASSOCIATED_PEOPLE);
-                if (peopleJSON.isArray()) {
-                    for (JsonNode person : peopleJSON) {
-                        ArrayList<String> needs = strings(person.path(PERSON_SPECIAL_NEEDS));
-                        if (person.path(PERSON_SPECIAL_NEEDS).isTextual()
-                                && !"none".equalsIgnoreCase(text(person, PERSON_SPECIAL_NEEDS))) {
-                            needs.add(text(person, PERSON_SPECIAL_NEEDS));
-                        }
-                        people.add(new Person(text(person, PERSON_FIRST_NAME), text(person, PERSON_LAST_NAME),
-                                person.path(PERSON_AGE).asInt(), needs));
-                    }
-                }
+                ArrayList<Person> people = people(row.path(ASSOCIATED_PEOPLE));
                 JsonNode location = row.path(USER_LAST_KNOWN_LOCATION);
                 String lastLocation = location.isObject()
                         ? location.path(LATITUDE).asText() + ", " + location.path(LONGITUDE).asText()
@@ -82,6 +70,7 @@ public class DataLoader extends DataConstants {
                                 VerificationStatus.UNVERIFIED), lastLocation,
                         enumValue(SafetyStatusType.class, text(row, SAFETY_STATUS), SafetyStatusType.UNKNOWN),
                         dateTime(text(row, SAFETY_STATUS_UPDATED_AT)));
+                user.setBirthDate(Person.parseBirthDate(text(row, BIRTH_DATE)));
                 if (user.hasRole(AccountRole.VOLUNTEER)) {
                     JsonNode transport = row.path(VOLUNTEER_TRANSPORTATION);
                     if (transport.isMissingNode() || transport.isNull()) transport = row.path(VOLUNTEER_TRANSPORTATION_OLD);
@@ -212,8 +201,14 @@ public class DataLoader extends DataConstants {
     private static ArrayList<Person> people(JsonNode rows) {
         ArrayList<Person> result = new ArrayList<>();
         if (rows.isArray()) for (JsonNode row : rows) {
-            result.add(new Person(text(row, PERSON_FIRST_NAME), text(row, PERSON_LAST_NAME),
-                    row.path(PERSON_AGE).asInt(), strings(row.path(PERSON_SPECIAL_NEEDS))));
+            JsonNode savedNeeds = row.path(PERSON_SPECIAL_NEEDS);
+            ArrayList<String> needs = strings(savedNeeds);
+            if (savedNeeds.isTextual() && !savedNeeds.asText().isBlank()
+                    && !"none".equalsIgnoreCase(savedNeeds.asText())) needs.add(savedNeeds.asText());
+            Person person = new Person(text(row, PERSON_FIRST_NAME), text(row, PERSON_LAST_NAME),
+                    row.path(PERSON_AGE).asInt(), needs);
+            person.setBirthDate(Person.parseBirthDate(text(row, BIRTH_DATE)));
+            result.add(person);
         }
         return result;
     }

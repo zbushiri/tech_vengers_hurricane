@@ -1,4 +1,7 @@
 package model;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
 /**
@@ -9,6 +12,7 @@ public class Person {
     private String firstName;
     private String lastName;
     private int age;
+    private LocalDate birthDate;
     private ArrayList<String> specialNeeds;
 
     /**
@@ -47,7 +51,27 @@ public class Person {
      * @return their age in years
      */
     public int getAge() {
-        return age;
+        return birthDate == null ? age : Period.between(birthDate, LocalDate.now()).getYears();
+    }
+
+    public LocalDate getBirthDate() { return birthDate; }
+
+    /** Legacy people may have only a recorded age. */
+    public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
+
+    public static boolean isValidBirthDate(LocalDate date) {
+        LocalDate today = LocalDate.now();
+        return date != null && !date.isAfter(today) && Period.between(date, today).getYears() <= 120;
+    }
+
+    public static LocalDate parseBirthDate(String text) {
+        if (text == null || text.isBlank()) return null;
+        try {
+            LocalDate date = LocalDate.parse(text.strip());
+            return isValidBirthDate(date) ? date : null;
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     /**

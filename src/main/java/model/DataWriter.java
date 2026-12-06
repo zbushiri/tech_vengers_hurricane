@@ -289,6 +289,7 @@ public class DataWriter extends DataConstants {
         json.put(USER_ID, user.getUserId().toString());
         json.put(USER_FIRST_NAME, user.getFirstName());
         json.put(USER_LAST_NAME, user.getLastName());
+        if (user.getBirthDate() != null) json.put(BIRTH_DATE, user.getBirthDate().toString());
         json.put(USER_PHONE_NUMBER, user.getPhoneNumber());
         json.put(USER_EMAIL, user.getEmail());
         json.put(USER_ADDRESS, user.getAddress());
@@ -323,6 +324,7 @@ public class DataWriter extends DataConstants {
         json.put(PERSON_FIRST_NAME, person.getFirstName());
         json.put(PERSON_LAST_NAME, person.getLastName());
         json.put(PERSON_AGE, person.getAge());
+        if (person.getBirthDate() != null) json.put(BIRTH_DATE, person.getBirthDate().toString());
         List<Object> needs = new ArrayList<>();
         needs.addAll(person.getSpecialNeeds());
         json.put(PERSON_SPECIAL_NEEDS, needs);

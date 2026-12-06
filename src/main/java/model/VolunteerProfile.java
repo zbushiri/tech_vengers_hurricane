@@ -47,6 +47,7 @@ public class VolunteerProfile extends User {
                 user.getPhoneNumber(), user.getAddress(), user.getUsername(), user.getPasswordHash(),
                 user.getRoles(), user.getAssociatedPeople(), user.getVerificationStatus(),
                 user.getLastKnownLocation(), user.getSafetyStatus(), user.getSafetyStatusUpdatedAt());
+        setBirthDate(user.getBirthDate());
         setVolunteerFields(skills, equipment, backgroundCheckStatus,
                 transportationAccess, availabilityStatus);
         if (!hasRole(AccountRole.VOLUNTEER)) getRoles().add(AccountRole.VOLUNTEER);
