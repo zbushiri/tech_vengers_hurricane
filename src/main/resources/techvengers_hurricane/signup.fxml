@@ -69,26 +69,38 @@
             <Label text="Use at least 7 characters, including an uppercase letter and a special character."
                    wrapText="true" styleClass="signup-hint"/>
         </VBox>
-        <VBox spacing="10" styleClass="auth-form-section">
-            <Label text="Account type" styleClass="form-section-title"/>
+        <VBox fx:id="accountTypeSection" spacing="10" styleClass="auth-form-section">
+            <Label text="Account type *" styleClass="form-section-title"/>
             <GridPane hgap="10">
                 <columnConstraints>
                     <ColumnConstraints percentWidth="50"/>
                     <ColumnConstraints percentWidth="50"/>
                 </columnConstraints>
-                <VBox minWidth="0" spacing="3" styleClass="signup-role-note">
-                    <Label text="Resident" styleClass="pg-field-label"/>
-                    <Label text="Request a ride, supplies, food, or medical help." wrapText="true" styleClass="signup-hint"/>
-                </VBox>
-                <VBox minWidth="0" spacing="3" GridPane.columnIndex="1" styleClass="signup-role-note">
-                    <Label text="Volunteer" styleClass="pg-field-label"/>
-                    <Label text="Claim open requests and bring help to neighbors." wrapText="true" styleClass="signup-hint"/>
-                </VBox>
+                <RadioButton fx:id="residentRole" accessibleText="Resident"
+                             accessibleHelp="Request a ride, supplies, food, or medical help."
+                             minWidth="0" maxWidth="Infinity" prefHeight="76" minHeight="-Infinity" maxHeight="-Infinity"
+                             styleClass="signup-role-choice">
+                    <graphic>
+                        <VBox minWidth="0" spacing="3" mouseTransparent="true">
+                            <Label text="Resident" styleClass="pg-field-label"/>
+                            <Label text="Request a ride, supplies, food, or medical help."
+                                   wrapText="true" minHeight="-Infinity" styleClass="signup-role-hint"/>
+                        </VBox>
+                    </graphic>
+                </RadioButton>
+                <RadioButton fx:id="volunteerRole" accessibleText="Volunteer"
+                             accessibleHelp="Claim open requests and bring help to neighbors."
+                             minWidth="0" maxWidth="Infinity" prefHeight="76" minHeight="-Infinity" maxHeight="-Infinity"
+                             GridPane.columnIndex="1" styleClass="signup-role-choice">
+                    <graphic>
+                        <VBox minWidth="0" spacing="3" mouseTransparent="true">
+                            <Label text="Volunteer" styleClass="pg-field-label"/>
+                            <Label text="Claim open requests and bring help to neighbors."
+                                   wrapText="true" minHeight="-Infinity" styleClass="signup-role-hint"/>
+                        </VBox>
+                    </graphic>
+                </RadioButton>
             </GridPane>
-            <VBox spacing="5">
-                <Label text="Role *" labelFor="${roleBox}" styleClass="pg-field-label"/>
-                <ComboBox fx:id="roleBox" promptText="Choose a role" maxWidth="Infinity" styleClass="pg-input, form-select"/>
-            </VBox>
         </VBox>
         <VBox fx:id="volunteerFields" spacing="10" visible="false" managed="false" styleClass="auth-form-section">
             <Label text="Volunteer details" maxWidth="Infinity"

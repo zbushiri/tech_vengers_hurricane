@@ -4,11 +4,11 @@ import java.util.Map;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
-import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.VBox;
 import model.AccountRole;
 import model.HurricaneReliefApp.RegistrationResult;
@@ -39,14 +39,17 @@ public class SignupController {
     @FXML private Label equipmentLabel;
     @FXML private VBox equipmentList;
     @FXML private CheckBox transportationBox;
-    @FXML private ComboBox<String> roleBox;
+    @FXML private VBox accountTypeSection;
+    @FXML private RadioButton residentRole;
+    @FXML private RadioButton volunteerRole;
+    private final ToggleGroup roles = new ToggleGroup();
     @FXML private PasswordField passwordField;
     @FXML private PasswordField confirmPasswordField;
     @FXML private Label errorLabel;
 
     private final ItemListEditor skills = ItemListEditor.withRequiredFirstItem("Add a skill", "Skill");
     private final ItemListEditor equipment = ItemListEditor.withRequiredFirstItem("Add equipment", "Equipment item");
-    private final FormFeedback volunteerFeedback = new FormFeedback();
+    private final FormFeedback roleFeedback = new FormFeedback();
     private Runnable backAction;
 
     void setBackAction(Runnable backAction) {
@@ -55,18 +58,14 @@ public class SignupController {
 
     @FXML
     private void initialize() {
-        roleBox.getItems().setAll("Resident", "Volunteer");
+        residentRole.setToggleGroup(roles);
+        volunteerRole.setToggleGroup(roles);
         skillsList.getChildren().add(skills);
         equipmentList.getChildren().add(equipment);
         skillsLabel.setLabelFor(skills.firstItem());
         equipmentLabel.setLabelFor(equipment.firstItem());
-        roleBox.valueProperty().addListener((observable, previous, current) -> volunteerFeedback.clear());
-        roleBox.skinProperty().addListener((observable, previous, current) -> {
-            if (current instanceof ComboBoxListViewSkin<?> skin) {
-                skin.getPopupContent().getStyleClass().add("form-select-options");
-            }
-        });
-        volunteerFields.visibleProperty().bind(roleBox.valueProperty().isEqualTo("Volunteer"));
+        roles.selectedToggleProperty().addListener((observable, previous, current) -> roleFeedback.clear());
+        volunteerFields.visibleProperty().bind(volunteerRole.selectedProperty());
         volunteerFields.managedProperty().bind(volunteerFields.visibleProperty());
         errorLabel.visibleProperty().bind(errorLabel.textProperty().isNotEmpty());
         errorLabel.managedProperty().bind(errorLabel.visibleProperty());
@@ -78,18 +77,17 @@ public class SignupController {
      */
     @FXML
     private void createAccount() {
-        volunteerFeedback.clear();
+        roleFeedback.clear();
         errorLabel.setText("");
         String firstName = firstNameField.getText().trim();
         String lastName = lastNameField.getText().trim();
         String username = usernameField.getText().trim();
         String email = emailField.getText().trim();
         String password = passwordField.getText();
-        String selectedRole = roleBox.getValue();
 
         if (firstName.isEmpty() || lastName.isEmpty() || username.isEmpty()
-                || email.isEmpty() || password.isBlank() || selectedRole == null) {
-            errorLabel.setText("Enter your name, username, email, and password, and choose an account type.");
+                || email.isEmpty() || password.isBlank()) {
+            errorLabel.setText("Enter your name, username, email, and password.");
             return;
         }
 
@@ -109,8 +107,12 @@ public class SignupController {
             return;
         }
 
-        AccountRole role = "Volunteer".equals(selectedRole)
-                ? AccountRole.VOLUNTEER : AccountRole.RESIDENT;
+        if (roles.getSelectedToggle() == null) {
+            roleFeedback.showIn(accountTypeSection, "Choose Resident or Volunteer.");
+            residentRole.requestFocus();
+            return;
+        }
+        AccountRole role = volunteerRole.isSelected() ? AccountRole.VOLUNTEER : AccountRole.RESIDENT;
 
         if (role == AccountRole.VOLUNTEER && !validateVolunteerDetails()) return;
 
@@ -150,11 +152,11 @@ public class SignupController {
 
     private boolean validateVolunteerDetails() {
         if (skills.firstItem().getText().isBlank()) {
-            volunteerFeedback.show(skills.firstItem(), "Enter at least one skill.");
+            roleFeedback.show(skills.firstItem(), "Enter at least one skill.");
             return false;
         }
         if (equipment.firstItem().getText().isBlank()) {
-            volunteerFeedback.show(equipment.firstItem(), "Enter at least one equipment item.");
+            roleFeedback.show(equipment.firstItem(), "Enter at least one equipment item.");
             return false;
         }
         return true;

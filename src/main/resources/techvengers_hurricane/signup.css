@@ -1,4 +1,28 @@
-.signup-role-note { -fx-background-color: #f4e6e8; -fx-background-radius: 8; -fx-padding: 9 11; }
+.signup-role-choice {
+    -fx-alignment: center-left;
+    -fx-background-color: #faf5f6;
+    -fx-background-radius: 8;
+    -fx-border-color: #e7d7da;
+    -fx-border-radius: 8;
+    -fx-graphic-text-gap: 0;
+    -fx-label-padding: 0;
+    -fx-padding: 9 11;
+    -fx-cursor: hand;
+}
+.signup-role-choice:hover { -fx-background-color: #f4e6e8; }
+.signup-role-choice:focused { -fx-border-color: #73000a; }
+.signup-role-choice:selected {
+    -fx-background-color: #73000a;
+    -fx-border-color: #73000a;
+}
+.signup-role-choice:selected .pg-field-label { -fx-text-fill: white; }
+.signup-role-choice:selected .signup-role-hint { -fx-text-fill: #ffe5e8; }
+.signup-role-choice > .radio,
+.signup-role-choice > .radio > .dot {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.signup-role-hint { -fx-text-fill: #5f5c5a; -fx-font-size: 12px; }
 .signup-hint { -fx-text-fill: #5f5c5a; -fx-font-size: 12px; }
 .signup-actions { -fx-padding: 2 2 0; }
 .signup-volunteer-heading {
