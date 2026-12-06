@@ -136,7 +136,11 @@ public class User {
      * Marks this user safe and records the current update time.
      */
     public void markSafe() {
-        safetyStatus = SafetyStatusType.SAFE;
+        reportSafety(SafetyStatusType.SAFE);
+    }
+
+    void reportSafety(SafetyStatusType status) {
+        safetyStatus = status;
         safetyStatusUpdatedAt = LocalDateTime.now();
     }
 

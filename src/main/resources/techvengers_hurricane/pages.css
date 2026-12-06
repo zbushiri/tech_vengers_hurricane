@@ -25,7 +25,8 @@
 .pg-table-head .label { -fx-text-fill: #555555; -fx-font-weight: bold; -fx-font-size: 12px; }
 .pg-table-row { -fx-border-color: #e3e3e3 transparent transparent transparent; -fx-padding: 16 20 16 20; }
 .pg-table { -fx-background-color: white; -fx-border-color: #dedede; -fx-border-radius: 8; -fx-background-radius: 8; }
-.pg-empty-icon { -fx-background-color: #f4e6e8; -fx-background-radius: 27; -fx-min-width: 54; -fx-min-height: 54; -fx-text-fill: #73000a; -fx-alignment: center; -fx-font-size: 20px; }
+.pg-empty-icon { -fx-background-color: #f4e6e8; -fx-background-radius: 20; -fx-min-width: 40; -fx-pref-width: 40; -fx-max-width: 40; -fx-min-height: 40; -fx-pref-height: 40; -fx-max-height: 40; }
+.pg-empty-icon Rectangle { -fx-fill: #73000a; -fx-arc-width: 1.5; -fx-arc-height: 1.5; }
 .pg-check { -fx-background-color: #e1f3e8; -fx-background-radius: 29; -fx-min-width: 58; -fx-min-height: 58; -fx-text-fill: #17613a; -fx-alignment: center; -fx-font-size: 24px; }
 .pg-detail-row { -fx-border-color: transparent transparent #dedede transparent; -fx-padding: 14 0 14 0; }
 .pg-step-dot { -fx-min-width: 26; -fx-min-height: 26; -fx-max-width: 26; -fx-max-height: 26; -fx-background-radius: 13; -fx-border-radius: 13; -fx-border-width: 2; -fx-alignment: center; -fx-font-size: 12px; -fx-font-weight: bold; }
@@ -54,3 +55,19 @@
 .progress-bar > .track { -fx-background-color: #dedede; -fx-background-radius: 4; }
 .pg-trip { -fx-font-family: "Monospaced"; -fx-font-size: 12px; }
 .pg-ok { -fx-text-fill: #17613a; -fx-font-weight: bold; }
+
+.volunteer-request-card {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-padding: 18 20;
+}
+.volunteer-request-urgent {
+    -fx-border-color: #dedede #dedede #dedede #73000a;
+    -fx-border-width: 1 1 1 4;
+}
+.volunteer-request-card .pg-note-box {
+    -fx-background-color: #f6f6f6;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}

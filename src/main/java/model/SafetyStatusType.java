@@ -9,6 +9,8 @@ public enum SafetyStatusType {
      * The user marked themselves safe.
      */
     SAFE,
+    /** The user reported that they are unsafe. */
+    UNSAFE,
     /**
      * The user has not checked in.
      */

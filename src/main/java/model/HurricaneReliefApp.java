@@ -381,6 +381,11 @@ public class HurricaneReliefApp {
         System.out.println("Safety status updated to SAFE for user: " + currentUser.getUsername());
     }
 
+    /** Records the signed-in user's unsafe status. */
+    public void markUnsafe() {
+        if (currentUser != null) currentUser.reportSafety(SafetyStatusType.UNSAFE);
+    }
+
     /**
      * Returns the active hurricane.
      * @return the first ACTIVE hurricane, or null if none is active

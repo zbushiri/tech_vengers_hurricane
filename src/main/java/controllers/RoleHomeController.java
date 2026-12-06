@@ -1,6 +1,7 @@
 package controllers;
 
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.List;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -8,16 +9,23 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.FlowPane;
 import javafx.stage.Stage;
+import location.Address;
+import model.HurricaneReliefApp.RequestAction;
 import model.AccountRole;
 import model.AvailabilityStatus;
 import model.BackgroundCheckStatus;
+import model.EventStatus;
+import model.HurricaneReliefApp;
 import model.PriorityLevel;
 import model.ReliefRequest;
 import model.SafetyStatusType;
@@ -39,6 +47,8 @@ public class RoleHomeController {
     @FXML private Label eyebrowLabel;
     @FXML private Label titleLabel;
     @FXML private VBox dashboard;
+    @FXML private Button requestHelpButton;
+    @FXML private ProfileCardController profileCardController;
 
     private final Label message = RequestCards.message();
 
@@ -53,6 +63,7 @@ public class RoleHomeController {
     @FXML
     private void initialize() {
         Pages.current = "rolehome";
+        Pages.configureRequestHelp(requestHelpButton);
         Platform.runLater(this::growWindow);
         User user = Pages.user();
         if (user == null) {
@@ -83,9 +94,9 @@ public class RoleHomeController {
         List<ReliefRequest> mine = Pages.app().getMyAssignments();
         long urgent = open.stream().filter(RoleHomeController::isUrgent).count();
 
-        HBox tiles = tiles(
+        GridPane tiles = tiles(false,
                 tile("REQUESTS", String.valueOf(open.size()),
-                        urgent + " high priority", "View requests", () -> Pages.go("openrequests")),
+                        urgent + " high priority", "View requests", Pages::goToVolunteerRequests),
                 tile("MY ASSIGNMENTS", String.valueOf(mine.size()),
                         mine.size() == 1 ? "trip in progress" : "trips in progress",
                         "Open assignments", () -> Pages.go("myassignments")),
@@ -94,7 +105,7 @@ public class RoleHomeController {
                 statusTile(me, mine.isEmpty()));
 
         VBox left = urgentRequests(open, me != null && me.canClaimRequests(), !mine.isEmpty());
-        VBox right = new VBox(20, currentTrip(mine), accountCard(user, "Volunteer"));
+        VBox right = currentTrip(mine);
         dashboard.getChildren().addAll(tiles, message, columns(left, right));
     }
 
@@ -131,10 +142,11 @@ public class RoleHomeController {
         boolean onTrip = me != null && me.getAvailabilityStatus() == AvailabilityStatus.ON_ASSIGNMENT && !noTrip;
         toggle.setDisable(me == null || onTrip);
         toggle.setOnAction(e -> {
-            me.setAvailability(me.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE
+            AvailabilityStatus previous = me.getAvailabilityStatus();
+            me.setAvailability(previous == AvailabilityStatus.AVAILABLE
                     ? AvailabilityStatus.UNAVAILABLE : AvailabilityStatus.AVAILABLE);
-            Pages.save();
-            Pages.go("rolehome");
+            if (Pages.save()) Pages.go("rolehome");
+            else me.setAvailability(previous);
         });
         VBox tile = new VBox(6, Pages.label("MY STATUS", "rh-kicker"), Pages.pill(text, tone),
                 Pages.label(note, "pg-small"), toggle);
@@ -153,7 +165,7 @@ public class RoleHomeController {
     private VBox urgentRequests(List<ReliefRequest> open, boolean canClaim, boolean onTrip) {
         Button all = new Button("View all requests");
         all.getStyleClass().add("rh-btn-secondary");
-        all.setOnAction(e -> Pages.go("openrequests"));
+        all.setOnAction(e -> Pages.goToVolunteerRequests());
         boolean verified = Pages.app().isVerifiedVolunteer();
         all.setDisable(!verified);
         VBox card = Pages.card(header("Requests", null, all));
@@ -187,9 +199,8 @@ public class RoleHomeController {
             claim.getStyleClass().add("rh-btn-primary");
             boolean busy = Pages.app().hasActiveAssignment();
             claim.setDisable(!canClaim || busy);
-            if (busy) claim.setText("Finish your active assignment first");
             claim.setOnAction(e -> {
-                if (Pages.app().claimRequest(request.getRequestId()) && Pages.save()) {
+                if (Pages.saveRequestAction(request, RequestAction.CLAIM, null)) {
                     Pages.go("myassignments");
                 } else {
                     RequestCards.say(message, "That request could not be claimed. It may already be taken.");
@@ -198,9 +209,9 @@ public class RoleHomeController {
             card.getChildren().add(requestRow(request, map, claim));
         }
         if (open.size() > REQUESTS_SHOWN) {
-            Button more = new Button("+ " + (open.size() - REQUESTS_SHOWN) + " more in Requests");
+            Button more = new Button("+ " + (open.size() - REQUESTS_SHOWN) + " more open requests");
             more.getStyleClass().add("pg-text-button");
-            more.setOnAction(e -> Pages.go("openrequests"));
+            more.setOnAction(e -> Pages.goToVolunteerRequests());
             card.getChildren().add(more);
         }
         return card;
@@ -209,24 +220,40 @@ public class RoleHomeController {
     /**
      * One compact request row.
      * @param request the request
-     * @param actions buttons on the right
+     * @param actions actions for the row
      * @return the row
      */
-    private static HBox requestRow(ReliefRequest request, Button... actions) {
+    private static BorderPane requestRow(ReliefRequest request, Button... actions) {
         Label title = Pages.label(Pages.typeName(request.getType()), "pg-h3");
-        HBox top = new HBox(10, title, priorityPill(request));
+        FlowPane top = new FlowPane(8, 4, title, priorityPill(request));
         top.setAlignment(Pos.CENTER_LEFT);
-        VBox text = new VBox(3, top,
+        VBox text = new VBox(4, top,
                 Pages.label(request.getLocation() + " · " + Pages.household(request), "rh-muted"),
                 Pages.label(Pages.story(request), "pg-small"));
-        HBox.setHgrow(text, Priority.ALWAYS);
-        HBox buttons = new HBox(8, actions);
+        text.setMinWidth(0);
+        FlowPane buttons = new FlowPane(8, 6, actions);
         buttons.setAlignment(Pos.CENTER_RIGHT);
-        buttons.setMinWidth(Region.USE_PREF_SIZE);
-        HBox row = new HBox(16, text, buttons);
-        row.setAlignment(Pos.CENTER_LEFT);
+        buttons.setMinWidth(0);
+        BorderPane row = new BorderPane(text);
+        row.setMinWidth(0);
+        buttons.prefWrapLengthProperty().bind(row.widthProperty().multiply(0.47));
         row.getStyleClass().add("rh-row");
         if (isUrgent(request)) row.getStyleClass().add("rh-row-urgent");
+
+        // Put actions below the text when a card is too narrow to comfortably fit both.
+        Runnable positionActions = () -> {
+            if (row.getWidth() >= 700) {
+                row.setBottom(null);
+                row.setRight(buttons);
+                BorderPane.setMargin(buttons, new javafx.geometry.Insets(0, 0, 0, 14));
+            } else {
+                row.setRight(null);
+                row.setBottom(buttons);
+                BorderPane.setMargin(buttons, new javafx.geometry.Insets(10, 0, 0, 0));
+            }
+        };
+        row.widthProperty().addListener((observable, before, after) -> positionActions.run());
+        positionActions.run();
         return row;
     }
 
@@ -240,7 +267,7 @@ public class RoleHomeController {
             Button find = new Button("Browse open requests");
             find.getStyleClass().add("rh-btn-primary");
             find.setMaxWidth(Double.MAX_VALUE);
-            find.setOnAction(e -> Pages.go("openrequests"));
+            find.setOnAction(e -> Pages.goToVolunteerRequests());
             VBox card = Pages.card(section("Current trip"),
                     Pages.label("No trip in progress", "rh-card-title"),
                     Pages.label("Claim a request to start helping a household.", "rh-muted"), find);
@@ -253,18 +280,21 @@ public class RoleHomeController {
         open.getStyleClass().add("rh-btn-primary");
         open.setMaxWidth(Double.MAX_VALUE);
         open.setOnAction(e -> Pages.go("myassignments"));
-        Button sheet = new Button("Trip sheet");
-        sheet.getStyleClass().add("rh-btn-secondary");
-        sheet.setMaxWidth(Double.MAX_VALUE);
-        sheet.setOnAction(e -> Pages.go("tripsheet"));
-        HBox title = new HBox(10, Pages.label(Pages.typeName(trip.getType()), "rh-card-title"),
+        FlowPane title = new FlowPane(8, 4, Pages.label(Pages.typeName(trip.getType()), "rh-card-title"),
                 Pages.pill(Pages.statusName(trip.getStatus()), Pages.statusTone(trip.getStatus())));
         title.setAlignment(Pos.CENTER_LEFT);
-        VBox card = Pages.card(section("Current trip"), title,
-                Pages.label(trip.getLocation(), "rh-muted"),
-                Pages.label(shelter == null ? "Next: choose a shelter for this household."
-                        : "Heading to " + shelter.getName(), "rh-value"),
-                open, sheet);
+        VBox card = Pages.card(section("Current trip"));
+        try {
+            card.getChildren().add(App.createRequestRoutePreview(trip));
+        } catch (IOException e) {
+            card.getChildren().add(Pages.label("Map preview unavailable", "rh-muted"));
+        }
+        card.getChildren().addAll(title, Pages.label(trip.getLocation(), "rh-muted"));
+        if (trip.requiresShelterCheckIn()) {
+            card.getChildren().add(Pages.label(shelter == null ? "Next: choose a shelter for this household."
+                    : "Heading to " + shelter.getName(), "rh-value"));
+        }
+        card.getChildren().add(open);
         card.getStyleClass().add("rh-trip");
         return card;
     }
@@ -272,7 +302,7 @@ public class RoleHomeController {
     // ---------------------------------------------------------------- resident
 
     /**
-     * Resident dashboard: stat tiles, my requests, nearest shelter and account.
+     * Resident dashboard with safety status, storm information, requests, and the nearest shelter.
      * @param user the signed-in resident
      */
     private void showResident(User user) {
@@ -282,17 +312,16 @@ public class RoleHomeController {
         List<ReliefRequest> requests = Pages.app().getMyRequests();
         long active = requests.stream().filter(ReliefRequest::isOpen).count();
 
-        HBox tiles = tiles(
+        GridPane tiles = tiles(true,
                 tile("MY REQUESTS", String.valueOf(active), active == 1 ? "request open" : "requests open",
                         "View my requests", () -> Pages.go("myrequests")),
                 tile("OPEN SHELTERS", String.valueOf(openShelters()), "accepting residents",
                         "Find shelters", () -> Pages.go("shelters")),
                 safetyTile(user),
-                helpTile());
+                stormTile());
 
         VBox left = myRequests(requests);
-        VBox right = new VBox(20, nearestShelter(), accountCard(user, "Resident"));
-        dashboard.getChildren().addAll(tiles, message, columns(left, right));
+        dashboard.getChildren().addAll(tiles, message, columns(left, nearestShelterPanel()));
     }
 
     /**
@@ -301,38 +330,54 @@ public class RoleHomeController {
      * @return the tile
      */
     private VBox safetyTile(User user) {
-        boolean safe = user.getSafetyStatus() == SafetyStatusType.SAFE;
-        Button mark = new Button(safe ? "Marked safe" : "I'm safe");
+        SafetyStatusType status = user.getSafetyStatus();
+        boolean safe = status == SafetyStatusType.SAFE;
+        Button mark = new Button(safe ? "Mark unsafe" : "Mark safe");
         mark.getStyleClass().add("rh-btn-secondary");
-        mark.setDisable(safe);
         mark.setOnAction(e -> {
-            Pages.app().markSafe();
-            Pages.save();
-            Pages.go("rolehome");
+            var previousTime = user.getSafetyStatusUpdatedAt();
+            if (safe) Pages.app().markUnsafe();
+            else Pages.app().markSafe();
+            if (Pages.save()) Pages.go("rolehome");
+            else {
+                user.setSafetyStatus(status);
+                user.setSafetyStatusUpdatedAt(previousTime);
+            }
         });
-        VBox tile = new VBox(6, Pages.label("MY SAFETY", "rh-kicker"),
-                Pages.pill(safe ? "● Safe" : "Not reported", safe ? "green" : "gold"),
-                Pages.label(safe ? "Volunteers know you are safe" : "Let the network know you are safe", "pg-small"),
-                mark);
+        Label badge = switch (status) {
+            case SAFE -> Pages.pill("Safe", "green");
+            case UNSAFE -> Pages.pill("Unsafe", "alert");
+            case UNKNOWN -> Pages.pill("Not reported", "gold");
+        };
+        VBox tile = new VBox(6, Pages.label("MY SAFETY", "rh-kicker"), badge, mark);
+        VBox.setMargin(mark, new javafx.geometry.Insets(6, 0, 0, 0));
         tile.getStyleClass().add("rh-stat");
         tile.setStyle("-fx-cursor: default;");
         return tile;
     }
 
-    /**
-     * Garnet tile that starts a new request.
-     * @return the tile
-     */
-    private VBox helpTile() {
-        Button ask = new Button("Request help");
-        ask.getStyleClass().add("rh-btn-primary");
-        ask.setOnAction(e -> {
-            Pages.editing = false;
-            Pages.go("requestform");
-        });
-        VBox tile = new VBox(6, Pages.label("NEED HELP?", "rh-kicker"),
-                Pages.label("Food, rides, supplies or medical help", "rh-value"),
-                Pages.label("A volunteer will be matched to you", "pg-small"), ask);
+    private VBox stormTile() {
+        var storm = Pages.app().getActiveHurricane();
+        if (storm == null) {
+            storm = Pages.app().getHurricanes().stream()
+                    .filter(event -> event.getStatus() == EventStatus.MONITORING)
+                    .findFirst().orElse(null);
+        }
+
+        HBox heading = new HBox(7, Pages.label("STORM STATUS", "rh-kicker"));
+        heading.setAlignment(Pos.CENTER);
+        VBox tile = new VBox(6, heading);
+        if (storm == null) {
+            tile.getChildren().add(Pages.label("No current storm listed", "rh-value"));
+        } else {
+            boolean active = storm.getStatus() == EventStatus.ACTIVE;
+            heading.getChildren().add(Pages.pill(active ? "Active" : "Monitoring", active ? "alert" : "gold"));
+            tile.getChildren().add(Pages.label(storm.getName(), "rh-value"));
+            var areas = storm.getAffectedAreas();
+            if (areas != null && !areas.isEmpty()) {
+                tile.getChildren().add(Pages.label(String.join("\n", areas), "rh-muted"));
+            }
+        }
         tile.getStyleClass().add("rh-stat");
         tile.setStyle("-fx-cursor: default;");
         return tile;
@@ -352,10 +397,7 @@ public class RoleHomeController {
         if (requests.isEmpty()) {
             Button ask = new Button("Request help");
             ask.getStyleClass().add("rh-btn-primary");
-            ask.setOnAction(e -> {
-                Pages.editing = false;
-                Pages.go("requestform");
-            });
+            ask.setOnAction(e -> Pages.startRequest(ask));
             card.getChildren().addAll(Pages.label("You haven't asked for help yet. "
                     + "Ask for food, transportation, supplies or medical help.", "rh-muted"), ask);
             return card;
@@ -369,8 +411,8 @@ public class RoleHomeController {
                 Pages.selectedRequest = request;
                 Pages.go("requestdetails");
             });
-            HBox row = requestRow(request, view);
-            ((VBox) row.getChildren().get(0)).getChildren().add(1,
+            BorderPane row = requestRow(request, view);
+            ((VBox) row.getCenter()).getChildren().add(1,
                     Pages.pill(Pages.statusName(request.getStatus()), Pages.statusTone(request.getStatus())));
             card.getChildren().add(row);
         }
@@ -381,87 +423,83 @@ public class RoleHomeController {
      * Nearest open shelter, looked up off the UI thread.
      * @return the card
      */
+    private StackPane nearestShelterPanel() {
+        StackPane panel = new StackPane(nearestShelter());
+        profileCardController.setOnProfileSaved(addressChanged -> {
+            if (addressChanged) panel.getChildren().setAll(nearestShelter());
+        });
+        return panel;
+    }
+
     private VBox nearestShelter() {
-        Label name = Pages.label("Finding the nearest shelter...", "rh-card-title");
+        Label heading = section("Nearest shelter");
+        Label name = Pages.label("Finding the nearest shelter…", "rh-card-title");
         Label address = Pages.label("", "rh-muted");
-        Button view = new Button("View shelter");
-        view.getStyleClass().add("rh-btn-primary");
-        view.setMaxWidth(Double.MAX_VALUE);
-        view.setDisable(true);
         Button all = new Button("All shelters");
         all.getStyleClass().add("rh-btn-secondary");
         all.setMaxWidth(Double.MAX_VALUE);
         all.setOnAction(e -> Pages.go("shelters"));
-        VBox card = Pages.card(section("Nearest shelter"), name, address,
-                Pages.label("Confirm the shelter is open before traveling.", "pg-small"), view, all);
+        VBox card = Pages.card(heading, name, address, all);
         card.getStyleClass().add("rh-trip");
 
-        Thread lookup = new Thread(() -> {
-            Shelter nearest = null;
-            try {
-                List<Shelter> shelters = Pages.app().findNearestShelters("", 0);
-                if (shelters != null && !shelters.isEmpty()) nearest = shelters.get(0);
-            } catch (RuntimeException e) {
-                Platform.runLater(() -> {
-                    name.setText("Nearby shelter distances unavailable");
-                    address.setText("Use All shelters to see the full list.");
-                });
+        List<Shelter> available = Pages.shelters().stream().filter(Pages::isOpen).toList();
+        if (available.isEmpty()) {
+            name.setText("No open shelters");
+            return card;
+        }
+
+        Address home = Address.fromString(Pages.user().getAddress());
+        Address origin = home != null && home.hasPostalFormat() ? home
+                : Address.fromString(HurricaneReliefApp.DEFAULT_DEPARTURE_ADDRESS);
+        Runnable showNearest = () -> {
+            if (Pages.isLoadingDistances()) return;
+            Shelter nearest = available.stream().filter(shelter -> Pages.miles(shelter) != null)
+                    .min(Comparator.comparingDouble(shelter -> Pages.miles(shelter)))
+                    .orElse(null);
+            if (nearest == null) {
+                name.setText("Shelter distances could not load");
+                address.setText("Use All shelters to browse locations.");
                 return;
             }
-            Shelter found = nearest;
-            Platform.runLater(() -> {
-                name.setText(found == null ? "No shelter found nearby" : found.getName());
-                boolean noAddress = Pages.user() == null || Pages.user().getAddress() == null
-                        || Pages.user().getAddress().isBlank();
-                address.setText(found != null ? found.getAddress()
-                        : noAddress ? "Add your address in Account to find shelters near you."
-                        : "Shelter distances could not load. Use All shelters to see the full list.");
-                view.setDisable(found == null);
-                view.setOnAction(e -> {
-                    Pages.selectedShelter = found;
-                    Pages.go("shelterdetails");
-                });
-            });
-        });
-        lookup.setDaemon(true);
-        lookup.start();
+            if (available.stream().anyMatch(shelter -> Pages.miles(shelter) == null)) {
+                heading.setText("Closest shelter with a driving distance");
+            }
+            showShelterPreview(card, heading, name, address, all, nearest, origin);
+        };
+        Pages.loadDistances(origin, showNearest);
+        showNearest.run();
         return card;
     }
 
-    // ---------------------------------------------------------------- shared
-
-    /**
-     * Compact account card with an Edit account button.
-     * @param user the signed-in user
-     * @param type account type label
-     * @return the card
-     */
-    private VBox accountCard(User user, String type) {
-        GridPane facts = new GridPane();
-        facts.setHgap(14);
-        facts.setVgap(8);
-        ColumnConstraints names = new ColumnConstraints(72);
-        ColumnConstraints values = new ColumnConstraints();
-        values.setHgrow(Priority.ALWAYS);
-        facts.getColumnConstraints().addAll(names, values);
-        String[][] rows = {
-            {"Username", user.getUsername()},
-            {"Email", blank(user.getEmail())},
-            {"Phone", blank(user.getPhoneNumber())},
-            {"Address", blank(user.getAddress())},
-        };
-        for (int i = 0; i < rows.length; i++) {
-            facts.add(Pages.label(rows[i][0], "rh-muted"), 0, i);
-            facts.add(Pages.label(rows[i][1], "rh-value"), 1, i);
-        }
-        Button edit = new Button("Edit account");
-        edit.getStyleClass().add("rh-btn-secondary");
-        edit.setOnAction(e -> AccountController.show(edit, changed -> Pages.go("rolehome")));
-        HBox title = new HBox(10, Pages.label("Welcome, " + user.getFirstName(), "rh-card-title"),
-                Pages.pill(type, "red"));
+    private void showShelterPreview(VBox card, Label heading, Label name, Label address, Button all,
+            Shelter shelter, Address origin) {
+        name.setText(shelter.getName());
+        address.setText(Pages.addressWithDistance(shelter));
+        Button view = new Button("→");
+        view.setAccessibleText("View shelter: " + shelter.getName());
+        view.setTooltip(new javafx.scene.control.Tooltip("View shelter"));
+        view.getStyleClass().add("rh-shelter-arrow");
+        view.setOnAction(e -> Pages.goToShelter(shelter, origin));
+        HBox title = new HBox(10, name, view);
+        HBox.setHgrow(name, Priority.ALWAYS);
+        name.setMaxWidth(Double.MAX_VALUE);
         title.setAlignment(Pos.CENTER_LEFT);
-        return Pages.card(section("Account"), title, facts, edit);
+
+        FlowPane amenities = new FlowPane(6, 6);
+        amenities.getChildren().add(Pages.shelterStatusPill(shelter));
+        for (var accommodation : shelter.getAccommodations()) {
+            amenities.getChildren().add(Pages.pill(Pages.accommodationName(accommodation), "grey"));
+        }
+        card.getChildren().setAll(heading);
+        try {
+            card.getChildren().add(App.createShelterRoutePreview(shelter, origin));
+        } catch (IOException e) {
+            card.getChildren().add(Pages.label("Map preview unavailable", "rh-muted"));
+        }
+        card.getChildren().addAll(title, address, amenities, all);
     }
+
+    // ---------------------------------------------------------------- shared
 
     /**
      * A clickable stat tile.
@@ -482,41 +520,69 @@ public class RoleHomeController {
     }
 
     /**
-     * Row of equal-width tiles.
+     * Arranges dashboard tiles in a responsive grid.
+     * @param resident whether to use the resident dashboard layout
      * @param tiles the tiles
      * @return the row
      */
-    private static HBox tiles(VBox... tiles) {
-        HBox row = new HBox(20, tiles);
+    private GridPane tiles(boolean resident, VBox... tiles) {
+        GridPane grid = new GridPane();
+        grid.setHgap(16);
+        grid.setVgap(12);
         for (VBox tile : tiles) {
-            HBox.setHgrow(tile, Priority.ALWAYS);
             tile.setMaxWidth(Double.MAX_VALUE);
-            tile.setPrefWidth(0);
-            tile.setMinWidth(150);
+            tile.setMinWidth(0);
+            if (resident) {
+                tile.setAlignment(Pos.CENTER);
+                tile.getStyleClass().add("rh-resident-stat");
+            }
         }
-        return row;
+        if (resident) {
+            for (int i = 0; i < 3; i++) tiles[i].getStyleClass().add("rh-resident-stat-compact");
+        }
+        Runnable arrange = () -> {
+            int columns = dashboard.getWidth() >= 850 || dashboard.getWidth() == 0 ? 4 : 2;
+            if (grid.getColumnConstraints().size() == columns) return;
+            grid.getChildren().clear();
+            grid.getColumnConstraints().clear();
+            for (int i = 0; i < columns; i++) {
+                ColumnConstraints column = new ColumnConstraints();
+                column.setPercentWidth(100.0 / columns);
+                grid.getColumnConstraints().add(column);
+            }
+            for (int i = 0; i < tiles.length; i++) grid.add(tiles[i], i % columns, i / columns);
+        };
+        dashboard.widthProperty().addListener((observable, before, after) -> arrange.run());
+        arrange.run();
+        return grid;
     }
 
-    /**
-     * Two columns: a wide one on the left and a narrow one on the right.
-     * @param left left column
-     * @param right right column
-     * @return the grid
-     */
-    private static GridPane columns(Node left, Node right) {
+    private GridPane columns(Node left, Node right) {
         GridPane grid = new GridPane();
         grid.setHgap(20);
-        ColumnConstraints wide = new ColumnConstraints();
-        wide.setPercentWidth(64);
-        ColumnConstraints narrow = new ColumnConstraints();
-        narrow.setPercentWidth(36);
-        grid.getColumnConstraints().addAll(wide, narrow);
+        grid.setVgap(16);
         grid.add(left, 0, 0);
         grid.add(right, 1, 0);
         GridPane.setValignment(left, javafx.geometry.VPos.TOP);
         GridPane.setValignment(right, javafx.geometry.VPos.TOP);
         GridPane.setFillHeight(left, false);
         GridPane.setFillHeight(right, false);
+        Runnable arrange = () -> {
+            boolean stacked = dashboard.getWidth() > 0 && dashboard.getWidth() < 850;
+            if (grid.getColumnConstraints().size() == (stacked ? 1 : 2)) return;
+            ColumnConstraints wide = new ColumnConstraints();
+            wide.setPercentWidth(stacked ? 100 : 64);
+            grid.getColumnConstraints().setAll(wide);
+            if (!stacked) {
+                ColumnConstraints narrow = new ColumnConstraints();
+                narrow.setPercentWidth(36);
+                grid.getColumnConstraints().add(narrow);
+            }
+            GridPane.setColumnIndex(right, stacked ? 0 : 1);
+            GridPane.setRowIndex(right, stacked ? 1 : 0);
+        };
+        dashboard.widthProperty().addListener((observable, before, after) -> arrange.run());
+        arrange.run();
         return grid;
     }
 
@@ -572,15 +638,6 @@ public class RoleHomeController {
      */
     private static long openShelters() {
         return Pages.shelters().stream().filter(Pages::isOpen).count();
-    }
-
-    /**
-     * Shows a dash for empty text.
-     * @param text the text
-     * @return the text or a dash
-     */
-    private static String blank(String text) {
-        return text == null || text.isBlank() ? "—" : text;
     }
 
     /**

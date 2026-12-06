@@ -12,16 +12,54 @@
 .rh-help { -fx-background-color: #34070b; -fx-border-color: #a62a34; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 10 12 10 12; }
 .rh-help-small { -fx-text-fill: #ffb1b7; -fx-font-size: 11px; }
 .rh-help-big { -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; }
-.rh-profile { -fx-background-color: #202020; -fx-background-radius: 8; -fx-border-color: #353535; -fx-border-radius: 8; -fx-padding: 8; -fx-cursor: hand; }
-.rh-profile:hover { -fx-background-color: #292929; }
-.rh-profile-active, .rh-profile-active:hover { -fx-background-color: #34070b; -fx-border-color: #a62a34; }
-.rh-profile:focused { -fx-border-color: #ffb1b7; }
-.rh-profile-chevron { -fx-fill: transparent; -fx-stroke: #bdbdbd; -fx-stroke-width: 1.5; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
-.rh-profile:hover .rh-profile-chevron, .rh-profile:focused .rh-profile-chevron { -fx-stroke: white; }
-.rh-avatar { -fx-background-color: #73000a; -fx-background-radius: 17; -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34; }
+.rh-profile {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-border-color: #dedede;
+    -fx-border-radius: 20;
+    -fx-padding: 0 5;
+    -fx-cursor: hand;
+}
+.rh-profile:hover { -fx-background-color: #f6f6f6; }
+.rh-profile:showing {
+    -fx-background-color: #f4e6e8;
+    -fx-border-color: #a62a34;
+}
+.rh-profile > .label { -fx-padding: 4 3 4 2; }
+.rh-profile > .arrow-button { -fx-padding: 0 7 0 5; }
+.rh-profile > .arrow-button > .arrow {
+    -fx-background-color: #666666;
+    -fx-shape: "M 0 0 L 4 3.5 L 8 0 L 8 1.5 L 4 5 L 0 1.5 Z";
+    -fx-padding: 2.5 4;
+}
+.rh-profile:showing > .arrow-button > .arrow { -fx-background-color: #73000a; }
+.rh-profile:focused { -fx-border-color: #73000a; }
+.rh-profile .context-menu {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: #dedede;
+    -fx-border-radius: 12;
+    -fx-padding: 4;
+    -fx-min-width: 156;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.16), 14, 0.12, 0, 4);
+}
+.rh-profile .menu-item {
+    -fx-background-radius: 8;
+    -fx-padding: 7 12;
+    -fx-cursor: hand;
+}
+.rh-profile .menu-item > .label {
+    -fx-text-fill: #202124;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.rh-profile .rh-profile-logout > .label { -fx-text-fill: #73000a; }
+.rh-profile .menu-item:focused { -fx-background-color: #f4e6e8; }
+.rh-profile .menu-item:focused > .label { -fx-text-fill: #73000a; }
+.rh-avatar { -fx-background-color: #73000a; -fx-background-radius: 14; -fx-min-width: 28; -fx-min-height: 28; -fx-max-width: 28; -fx-max-height: 28; }
 .rh-avatar-text { -fx-text-fill: white; -fx-font-weight: bold; }
-.rh-side-name { -fx-text-fill: white; -fx-font-weight: bold; }
-.rh-side-email { -fx-text-fill: #bdbdbd; -fx-font-size: 10.5px; }
+.rh-side-name { -fx-text-fill: #202124; -fx-font-size: 12px; -fx-font-weight: bold; }
+.rh-side-email { -fx-text-fill: #666666; -fx-font-size: 11px; }
 .rh-header { -fx-background-color: white; -fx-border-color: transparent transparent #dedede transparent; -fx-padding: 14 26 14 26; }
 .rh-eyebrow { -fx-text-fill: #666666; -fx-font-size: 11px; }
 .rh-title { -fx-font-family: "Manrope"; -fx-text-fill: #202124; -fx-font-size: 20px; -fx-font-weight: bold; }
@@ -46,6 +84,8 @@
 .rh-dash-scroll, .rh-dash-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
 .rh-content { -fx-padding: 24 28 24 28; }
 .rh-stat { -fx-background-color: white; -fx-border-color: #dedede; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 16 18 16 18; -fx-cursor: hand; }
+.rh-resident-stat .label { -fx-text-alignment: center; }
+.rh-stat.rh-resident-stat-compact { -fx-padding: 13 14; }
 .rh-stat:hover { -fx-border-color: #73000a; }
 .rh-stat-number { -fx-font-family: "Manrope"; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #202124; }
 .rh-stat-link { -fx-text-fill: #73000a; -fx-font-weight: bold; -fx-font-size: 12px; }
@@ -55,3 +95,38 @@
 .rh-trip { -fx-border-color: #dedede #dedede #dedede #73000a; -fx-border-width: 1 1 1 4; }
 .rh-section { -fx-font-family: "Manrope"; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #202124; -fx-padding: 0 0 6 0; }
 .rh-content .rh-card-title { -fx-font-size: 16px; }
+
+.rh-shelter-arrow {
+    -fx-background-color: #f4e6e8;
+    -fx-background-radius: 16;
+    -fx-min-width: 32;
+    -fx-min-height: 32;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-text-fill: #73000a;
+    -fx-font-size: 17px;
+    -fx-cursor: hand;
+}
+.rh-shelter-arrow:hover, .rh-shelter-arrow:focused { -fx-background-color: #73000a; -fx-text-fill: white; }
+
+.rh-help-logout {
+    -fx-background-color: rgba(255, 177, 183, 0.12);
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-pref-width: 28;
+    -fx-pref-height: 28;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-cursor: hand;
+}
+.rh-help-logout:hover { -fx-background-color: #73000a; }
+.rh-help-logout:focused { -fx-border-color: #ffb1b7; -fx-border-radius: 14; }
+.rh-help-logout-icon {
+    -fx-fill: transparent;
+    -fx-stroke: white;
+    -fx-stroke-width: 1.6;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
