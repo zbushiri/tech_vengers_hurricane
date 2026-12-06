@@ -504,6 +504,16 @@ public class HurricaneReliefApp {
         return true;
     }
 
+    /** Verifies a pending volunteer and persists the decision before reporting success. */
+    public synchronized boolean verifyAndSaveVolunteer(String username) throws java.io.IOException {
+        if (!verifyVolunteer(username)) return false;
+        if (userList.save()) return true;
+        userList.getUser(username).getVolunteerProfile().setBackgroundCheckStatus(BackgroundCheckStatus.PENDING);
+        throw new java.io.IOException(hasSaveConflict()
+                ? "Another app session saved newer data. Reopen the app before verifying again."
+                : "Could not save verification. Please try again.");
+    }
+
     /**
      * Checks whether the current account may verify volunteer background checks.
      * @return true if the current user is a volunteer

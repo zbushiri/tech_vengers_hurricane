@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane styleClass="account-modal-shell" stylesheets="@account.css"
+           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="controllers.VolunteerVerificationController">
+    <VBox styleClass="account-modal">
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="account-modal-header">
+            <Label text="Verify volunteers" styleClass="rh-title" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="closeButton" onAction="#close" accessibleText="Close Verify volunteers"
+                    contentDisplay="GRAPHIC_ONLY" styleClass="account-modal-close">
+                <graphic>
+                    <SVGPath content="M 1 1 L 9 9 M 9 1 L 1 9" styleClass="volunteer-verification-cross" />
+                </graphic>
+            </Button>
+        </HBox>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="account-modal-scroll">
+            <VBox spacing="12" styleClass="account-modal-body">
+                <VBox spacing="4" styleClass="volunteer-verification-note">
+                    <Label text="Pending background checks" styleClass="pg-h3" />
+                    <Label text="Verify a volunteer after their background check has been completed and approved."
+                           wrapText="true" styleClass="rh-muted" />
+                </VBox>
+                <Label fx:id="feedback" wrapText="true" />
+                <VBox fx:id="candidates" spacing="8" />
+            </VBox>
+        </ScrollPane>
+    </VBox>
+</StackPane>

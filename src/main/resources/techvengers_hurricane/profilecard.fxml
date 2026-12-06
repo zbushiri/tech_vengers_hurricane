@@ -15,6 +15,7 @@
     <tooltip><Tooltip text="Account settings" /></tooltip>
     <items>
         <MenuItem text="Edit profile" onAction="#openAccount" />
+        <MenuItem fx:id="verifyVolunteersItem" text="Verify volunteers" onAction="#openVolunteerVerification" />
         <MenuItem text="Log out" onAction="#logout" styleClass="rh-profile-logout" />
     </items>
     <graphic>

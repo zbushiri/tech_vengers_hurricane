@@ -6,6 +6,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Duration;
@@ -14,6 +15,7 @@ import model.User;
 /** Displays the signed-in user's profile and opens Account settings. */
 public class ProfileCardController {
     @FXML private MenuButton profileButton;
+    @FXML private MenuItem verifyVolunteersItem;
     @FXML private Label initialsLabel, nameLabel, emailLabel;
     private final PauseTransition closeDelay = new PauseTransition(Duration.millis(250));
     private boolean openedByHover;
@@ -24,6 +26,7 @@ public class ProfileCardController {
     private void initialize() {
         emailLabel.visibleProperty().bind(emailLabel.textProperty().isNotEmpty());
         emailLabel.managedProperty().bind(emailLabel.visibleProperty());
+        verifyVolunteersItem.setVisible(Pages.app().canVerifyVolunteers());
         refreshProfile();
         closeDelay.setOnFinished(event -> profileButton.hide());
         profileButton.setOnMouseEntered(event -> {
@@ -76,6 +79,12 @@ public class ProfileCardController {
 
     void setOnProfileSaved(Consumer<Boolean> onProfileSaved) {
         this.onProfileSaved = onProfileSaved;
+    }
+
+    @FXML
+    private void openVolunteerVerification() {
+        profileButton.hide();
+        VolunteerVerificationController.show(profileButton);
     }
 
     @FXML
