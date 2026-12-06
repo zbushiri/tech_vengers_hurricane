@@ -43,3 +43,6 @@ json/app-state.json
 json/.relief-*.tmp
 
 json/.app-state.lock
+
+# macOS Finder metadata
+.DS_Store
