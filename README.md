@@ -55,8 +55,10 @@ directions.
 | Sign in | Resident home |
 |:---:|:---:|
 | <img src="docs/screenshots/sign-in.png" alt="Sign in page"> | <img src="docs/screenshots/resident-home.png" alt="Resident home"> |
-| **Request help** | **Shelter details** |
-| <img src="docs/screenshots/request-form.png" alt="New request form"> | <img src="docs/screenshots/shelter-details.png" alt="Shelter details"> |
+| **Request help** | **Shelter map** |
+| <img src="docs/screenshots/request-form.png" alt="New request form"> | <img src="docs/screenshots/shelter-map.png" alt="Map of nearby shelters"> |
+| **Driving route and directions** | **Manage shelter** |
+| <img src="docs/screenshots/shelter-route.png" alt="Driving route to a shelter"> | <img src="docs/screenshots/manage-shelter.png" alt="Manage shelter dialog"> |
 
 ## Tech Stack
 
